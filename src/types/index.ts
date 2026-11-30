@@ -19,6 +19,7 @@ export interface Subscription {
   category: SubscriptionCategory;
   isActive: boolean;
   notes?: string;
+  userId?: string;
 }
 
 export interface SubscriptionFormData {
@@ -29,4 +30,26 @@ export interface SubscriptionFormData {
   paymentDay: string;
   category: SubscriptionCategory;
   notes?: string;
+}
+
+export interface AuthUser {
+  uid: string;
+  email: string;
+  displayName: string;
+  idToken?: string;
+  createdAt?: string;
+}
+
+export interface UserProfile {
+  id: string;
+  fullName: string;
+  email: string;
+  createdAt: string;
+}
+
+export interface ExchangeRates {
+  TRY: number;
+  USD: number;
+  EUR: number;
+  lastUpdated?: string;
 }

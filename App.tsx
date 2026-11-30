@@ -1,9 +1,9 @@
-
 import React from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
+import { AuthProvider } from './src/context/AuthContext';
 import { SubscriptionProvider } from './src/context/SubscriptionContext';
 import { AppNavigator } from './src/navigation/AppNavigator';
 
@@ -27,18 +27,18 @@ const AppContent: React.FC = () => {
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <AppNavigator />
     </NavigationContainer>
-
   );
 };
 
 export default function App() {
   return (
-
     <SafeAreaProvider>
       <ThemeProvider>
-        <SubscriptionProvider>
-          <AppContent />
-        </SubscriptionProvider>
+        <AuthProvider>
+          <SubscriptionProvider>
+            <AppContent />
+          </SubscriptionProvider>
+        </AuthProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );
