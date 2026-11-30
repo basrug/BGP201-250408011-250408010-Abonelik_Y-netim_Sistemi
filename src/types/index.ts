@@ -2,7 +2,7 @@ export type Currency = 'TRY' | 'USD' | 'EUR';
 
 export type BillingCycle = 'monthly' | 'yearly';
 
-  export type SubscriptionCategory =
+export type SubscriptionCategory =
   | 'Eğlence'
   | 'Yazılım'
   | 'Fatura'
@@ -17,6 +17,8 @@ export interface Subscription {
   billingCycle: BillingCycle;
   paymentDay: number;
   category: SubscriptionCategory;
+  isActive: boolean;
+  notes?: string;
 }
 
 export interface SubscriptionFormData {
@@ -26,4 +28,5 @@ export interface SubscriptionFormData {
   billingCycle: BillingCycle;
   paymentDay: string;
   category: SubscriptionCategory;
+  notes?: string;
 }

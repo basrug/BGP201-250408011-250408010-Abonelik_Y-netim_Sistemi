@@ -53,6 +53,7 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
         {
           backgroundColor: theme.colors.surface,
           borderColor: theme.colors.border,
+          opacity: subscription.isActive ? 1 : 0.6,
         },
         style,
       ]}
@@ -92,17 +93,42 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
           Ödeme: Her ayın {subscription.paymentDay}. günü
         </Text>
 
-        {onDelete && (
-          <TouchableOpacity
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            onPress={() => onDelete(subscription.id)}
-            style={styles.deleteButton}
+        <View style={styles.footerRight}>
+          <View
+            style={[
+              styles.statusBadge,
+              {
+                backgroundColor: subscription.isActive
+                  ? `${theme.colors.success}20`
+                  : `${theme.colors.textSecondary}20`,
+              },
+            ]}
           >
-            <Text style={[styles.deleteButtonText, { color: theme.colors.error }]}>
-              Sil
+            <Text
+              style={[
+                styles.statusBadgeText,
+                {
+                  color: subscription.isActive
+                    ? theme.colors.success
+                    : theme.colors.textSecondary,
+                },
+              ]}
+            >
+              {subscription.isActive ? 'Aktif' : 'Pasif'}
             </Text>
-          </TouchableOpacity>
-        )}
+          </View>
+          {onDelete && (
+            <TouchableOpacity
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              onPress={() => onDelete(subscription.id)}
+              style={styles.deleteButton}
+            >
+              <Text style={[styles.deleteButtonText, { color: theme.colors.error }]}>
+                Sil
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
     </TouchableOpacity>
   );
@@ -165,6 +191,21 @@ const styles = StyleSheet.create({
   paymentDayText: {
     fontSize: FONT_SIZES.xs,
     fontWeight: '500',
+    flex: 1,
+  },
+  footerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  statusBadge: {
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  statusBadgeText: {
+    fontSize: FONT_SIZES.xs,
+    fontWeight: '700',
   },
   deleteButton: {
     paddingHorizontal: SPACING.xs,

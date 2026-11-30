@@ -1,95 +1,245 @@
-import React from 'react';
-import { StyleSheet, Text, View, FlatList, TouchableOpacity } from 'react-native';
+import React, { useState, useMemo } from 'react';
+import {
+  StyleSheet,
+  Text,
+  View,
+  FlatList,
+  TextInput,
+  ScrollView,
+} from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { useSubscriptions } from '../context/SubscriptionContext';
-import { SPACING, FONT_SIZES } from '../constants/theme';
+import { SPACING, FONT_SIZES, BORDER_RADIUS, CATEGORY_OPTIONS } from '../constants/theme';
 import { MainTabScreenProps } from '../navigation/types';
-import { Subscription } from '../types';
+import { Subscription, SubscriptionCategory } from '../types';
+import { SubscriptionCard } from '../components/SubscriptionCard';
+import { FilterChip } from '../components/FilterChip';
+import { EmptyState } from '../components/EmptyState';
+import { Ionicons } from '@expo/vector-icons';
+
+type StatusFilter = 'Tümü' | 'Aktif' | 'Pasif';
+type SortMode = 'none' | 'price_asc' | 'price_desc' | 'date_asc';
+
+const STATUS_FILTERS: StatusFilter[] = ['Tümü', 'Aktif', 'Pasif'];
+
+const SORT_OPTIONS: { label: string; value: SortMode }[] = [
+  { label: 'Varsayılan', value: 'none' },
+  { label: 'Fiyat ↑', value: 'price_asc' },
+  { label: 'Fiyat ↓', value: 'price_desc' },
+  { label: 'Yakın Ödeme', value: 'date_asc' },
+];
+
+function getNextPaymentDay(paymentDay: number): number {
+  const today = new Date();
+  const thisMonth = new Date(today.getFullYear(), today.getMonth(), paymentDay);
+  if (thisMonth <= today) {
+    return new Date(today.getFullYear(), today.getMonth() + 1, paymentDay).getTime();
+  }
+  return thisMonth.getTime();
+}
 
 export const SubscriptionsScreen: React.FC<MainTabScreenProps<'Subscriptions'>> = ({
   navigation,
 }) => {
   const { theme } = useTheme();
-  const { subscriptions } = useSubscriptions();
+  const { subscriptions, deleteSubscription } = useSubscriptions();
 
-  const handleSelectSubscription = (id: string): void => {
-    navigation.navigate('SubscriptionDetail', { subscriptionId: id });
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('Tümü');
+  const [categoryFilter, setCategoryFilter] = useState<SubscriptionCategory | 'Tümü'>('Tümü');
+  const [sortMode, setSortMode] = useState<SortMode>('none');
+
+  const filteredAndSorted = useMemo<Subscription[]>(() => {
+    let result = subscriptions;
+
+    // Search filter
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      result = result.filter((s) => s.name.toLowerCase().includes(q));
+    }
+
+    // Status filter
+    if (statusFilter === 'Aktif') {
+      result = result.filter((s) => s.isActive);
+    } else if (statusFilter === 'Pasif') {
+      result = result.filter((s) => !s.isActive);
+    }
+
+    // Category filter
+    if (categoryFilter !== 'Tümü') {
+      result = result.filter((s) => s.category === categoryFilter);
+    }
+
+    // Sorting
+    const sorted = [...result];
+    if (sortMode === 'price_asc') {
+      sorted.sort((a, b) => a.amount - b.amount);
+    } else if (sortMode === 'price_desc') {
+      sorted.sort((a, b) => b.amount - a.amount);
+    } else if (sortMode === 'date_asc') {
+      sorted.sort((a, b) => getNextPaymentDay(a.paymentDay) - getNextPaymentDay(b.paymentDay));
+    }
+
+    return sorted;
+  }, [subscriptions, searchQuery, statusFilter, categoryFilter, sortMode]);
+
+  const handleCardPress = (sub: Subscription): void => {
+    navigation.navigate('SubscriptionDetail', { subscriptionId: sub.id });
   };
 
-  const dynamicStyles = {
-    screen: {
-      backgroundColor: theme.background,
-    },
-    card: {
-      backgroundColor: theme.surface,
-      borderColor: theme.border,
-    },
-    badge: {
-      backgroundColor: theme.primary,
-    },
-    badgeText: {
-      color: theme.buttonText,
-    },
-    headerText: {
-      color: theme.text,
-    },
-    subHeader: {
-      color: theme.textSecondary,
-    },
-    itemTitle: {
-      color: theme.text,
-    },
-    itemCategory: {
-      color: theme.textSecondary,
-    },
-    itemAmount: {
-      color: theme.primary,
-    },
-    itemCycle: {
-      color: theme.textSecondary,
-    },
+  const handleDelete = (id: string): void => {
+    deleteSubscription(id);
   };
 
-  const renderItem = ({ item }: { item: Subscription }) => (
-    <TouchableOpacity
-      style={[styles.itemCard, dynamicStyles.card]}
-      onPress={() => handleSelectSubscription(item.id)}
-      activeOpacity={0.7}
-    >
-      <View style={styles.itemInfo}>
-        <Text style={[styles.itemName, dynamicStyles.itemTitle]}>{item.name}</Text>
-        <Text style={[styles.itemCategory, dynamicStyles.itemCategory]}>{item.category}</Text>
-      </View>
-      <View style={styles.itemPriceSection}>
-        <Text style={[styles.itemAmount, dynamicStyles.itemAmount]}>
-          {item.amount.toFixed(2)} {item.currency}
-        </Text>
-        <Text style={[styles.itemCycle, dynamicStyles.itemCycle]}>
-          {item.billingCycle === 'monthly' ? '/ay' : '/yıl'}
-        </Text>
-      </View>
-    </TouchableOpacity>
-  );
+  const isFiltered =
+    searchQuery.trim().length > 0 ||
+    statusFilter !== 'Tümü' ||
+    categoryFilter !== 'Tümü';
 
   return (
-    <View style={[styles.screen, dynamicStyles.screen]}>
+    <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
+      {/* ── Search Bar ───────────────────────── */}
+      <View
+        style={[
+          styles.searchBar,
+          {
+            backgroundColor: theme.colors.surface,
+            borderColor: theme.colors.border,
+          },
+        ]}
+      >
+        <Ionicons
+          name="search-outline"
+          size={18}
+          color={theme.colors.textSecondary}
+          style={styles.searchIcon}
+        />
+        <TextInput
+          style={[styles.searchInput, { color: theme.colors.text }]}
+          placeholder="Abonelik ara..."
+          placeholderTextColor={theme.colors.textSecondary}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+        />
+        {searchQuery.length > 0 && (
+          <Ionicons
+            name="close-circle"
+            size={18}
+            color={theme.colors.textSecondary}
+            onPress={() => setSearchQuery('')}
+          />
+        )}
+      </View>
+
+      {/* ── Filter Chips ─────────────────────── */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.chipsScroll}
+        contentContainerStyle={styles.chipsContent}
+      >
+        {STATUS_FILTERS.map((sf) => (
+          <FilterChip
+            key={sf}
+            label={sf}
+            isActive={statusFilter === sf}
+            onPress={() => setStatusFilter(sf)}
+          />
+        ))}
+        <View style={styles.chipDivider} />
+        <FilterChip
+          key="cat-all"
+          label="Tüm Kategoriler"
+          isActive={categoryFilter === 'Tümü'}
+          onPress={() => setCategoryFilter('Tümü')}
+        />
+        {CATEGORY_OPTIONS.map((cat) => (
+          <FilterChip
+            key={cat}
+            label={cat}
+            isActive={categoryFilter === cat}
+            onPress={() =>
+              setCategoryFilter(cat as SubscriptionCategory)
+            }
+          />
+        ))}
+      </ScrollView>
+
+      {/* ── Sort Chips ───────────────────────── */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.sortScroll}
+        contentContainerStyle={styles.chipsContent}
+      >
+        {SORT_OPTIONS.map((opt) => (
+          <FilterChip
+            key={opt.value}
+            label={opt.label}
+            isActive={sortMode === opt.value}
+            onPress={() => setSortMode(opt.value)}
+          />
+        ))}
+      </ScrollView>
+
+      {/* ── List ─────────────────────────────── */}
       <FlatList
-        data={subscriptions}
+        data={filteredAndSorted}
         keyExtractor={(item) => item.id}
-        renderItem={renderItem}
-        contentContainerStyle={styles.listContent}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <View style={[styles.badge, dynamicStyles.badge]}>
-              <Text style={[styles.badgeText, dynamicStyles.badgeText]}>Öğrenci 2 Ekranı</Text>
-            </View>
-            <Text style={[styles.headerTitle, dynamicStyles.headerText]}>Aboneliklerim</Text>
-            <Text style={[styles.headerSubtitle, dynamicStyles.subHeader]}>
-              Detayları görmek için aboneliğe dokunun
-            </Text>
-          </View>
+        renderItem={({ item }) => (
+          <SubscriptionCard
+            subscription={item}
+            onPress={handleCardPress}
+            onDelete={handleDelete}
+          />
+        )}
+        contentContainerStyle={[
+          styles.listContent,
+          filteredAndSorted.length === 0 && styles.listEmpty,
+        ]}
+        ListEmptyComponent={
+          <EmptyState
+            title={isFiltered ? 'Sonuç Bulunamadı' : 'Henüz Abonelik Yok'}
+            description={
+              isFiltered
+                ? 'Arama veya filtre kriterlerinize uyan abonelik bulunamadı.'
+                : 'İlk aboneliğinizi eklemek için + sekmesine dokunun.'
+            }
+            actionLabel={isFiltered ? 'Filtreleri Temizle' : 'Abonelik Ekle'}
+            onAction={
+              isFiltered
+                ? () => {
+                    setSearchQuery('');
+                    setStatusFilter('Tümü');
+                    setCategoryFilter('Tümü');
+                    setSortMode('none');
+                  }
+                : () => navigation.navigate('AddSubscription')
+            }
+          />
         }
+        showsVerticalScrollIndicator={false}
       />
+
+      {/* ── Bottom count ─────────────────────── */}
+      {filteredAndSorted.length > 0 && (
+        <View
+          style={[
+            styles.footer,
+            {
+              backgroundColor: theme.colors.surface,
+              borderTopColor: theme.colors.border,
+            },
+          ]}
+        >
+          <Text style={[styles.footerText, { color: theme.colors.textSecondary }]}>
+            {filteredAndSorted.length} abonelik listeleniyor
+          </Text>
+        </View>
+      )}
     </View>
   );
 };
@@ -98,60 +248,58 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
-  listContent: {
-    padding: SPACING.md,
-  },
-  header: {
-    marginBottom: SPACING.md,
-  },
-  badge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.xs,
-    borderRadius: SPACING.xs,
-    marginBottom: SPACING.xs,
-  },
-  badgeText: {
-    fontSize: FONT_SIZES.xs,
-    fontWeight: '600',
-  },
-  headerTitle: {
-    fontSize: FONT_SIZES.xl,
-    fontWeight: '700',
-  },
-  headerSubtitle: {
-    fontSize: FONT_SIZES.sm,
-    marginTop: SPACING.xs,
-  },
-  itemCard: {
+  searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    borderRadius: SPACING.md,
+    marginHorizontal: SPACING.md,
+    marginTop: SPACING.md,
+    marginBottom: SPACING.xs,
+    borderRadius: BORDER_RADIUS.md,
     borderWidth: 1,
-    padding: SPACING.md,
-    marginBottom: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    height: 44,
   },
-  itemInfo: {
+  searchIcon: {
+    marginRight: SPACING.sm,
+  },
+  searchInput: {
     flex: 1,
+    fontSize: FONT_SIZES.sm,
+    height: '100%',
   },
-  itemName: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '600',
+  chipsScroll: {
+    flexGrow: 0,
   },
-  itemCategory: {
+  sortScroll: {
+    flexGrow: 0,
+    marginBottom: SPACING.xs,
+  },
+  chipsContent: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+  },
+  chipDivider: {
+    width: 1,
+    height: 20,
+    marginRight: SPACING.sm,
+    opacity: 0.3,
+    backgroundColor: '#888',
+    alignSelf: 'center',
+  },
+  listContent: {
+    paddingHorizontal: SPACING.md,
+    paddingBottom: SPACING.md,
+  },
+  listEmpty: {
+    flexGrow: 1,
+  },
+  footer: {
+    paddingVertical: SPACING.sm,
+    alignItems: 'center',
+    borderTopWidth: 1,
+  },
+  footerText: {
     fontSize: FONT_SIZES.xs,
-    marginTop: SPACING.xs,
-  },
-  itemPriceSection: {
-    alignItems: 'flex-end',
-  },
-  itemAmount: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '700',
-  },
-  itemCycle: {
-    fontSize: FONT_SIZES.xs,
-    marginTop: SPACING.xs,
+    fontWeight: '500',
   },
 });
