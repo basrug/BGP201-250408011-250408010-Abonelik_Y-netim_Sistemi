@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Subscription } from '../types';
 
 export const INITIAL_MOCK_SUBSCRIPTIONS: Subscription[] = [
@@ -31,22 +32,118 @@ export const INITIAL_MOCK_SUBSCRIPTIONS: Subscription[] = [
     category: 'Yazılım',
     isActive: true,
   },
+  {
+    id: '4',
+    name: 'iCloud+',
+    amount: 39.99,
+    currency: 'TRY',
+    billingCycle: 'monthly',
+    paymentDay: 1,
+    category: 'Yazılım',
+    isActive: false,
+    notes: 'Geçici olarak durduruldu',
+  },
 ];
 
-export const fetchSubscriptions = async (): Promise<Subscription[]> => {
-  return Promise.resolve(INITIAL_MOCK_SUBSCRIPTIONS);
+const getStorageKey = (userId?: string): string => {
+  return `@abonelik_data_${userId ? userId.trim() : 'guest'}`;
+};
+
+export const fetchSubscriptions = async (userId?: string): Promise<Subscription[]> => {
+  const key = getStorageKey(userId);
+  try {
+    const raw = await AsyncStorage.getItem(key);
+    if (!raw) {
+      // İlk açılışta örnek verileri kullanıcıya tanımla ve kalıcı olarak kaydet
+      const initialData = INITIAL_MOCK_SUBSCRIPTIONS.map((s) => ({
+        ...s,
+        userId: userId || 'guest',
+      }));
+      await AsyncStorage.setItem(key, JSON.stringify(initialData));
+      return initialData;
+    }
+    const parsed: Subscription[] = JSON.parse(raw);
+    return parsed;
+  } catch {
+    return INITIAL_MOCK_SUBSCRIPTIONS;
+  }
 };
 
 export const createSubscription = async (
-  subscription: Omit<Subscription, 'id'>
+  subscription: Omit<Subscription, 'id'>,
+  userId?: string
 ): Promise<Subscription> => {
+  const key = getStorageKey(userId);
+  const current = await fetchSubscriptions(userId);
+
   const newSub: Subscription = {
     ...subscription,
-    id: Date.now().toString(),
+    id: `sub_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+    isActive: subscription.isActive !== undefined ? subscription.isActive : true,
+    userId: userId || 'guest',
   };
-  return Promise.resolve(newSub);
+
+  const updated = [newSub, ...current];
+  await AsyncStorage.setItem(key, JSON.stringify(updated));
+  return newSub;
 };
 
-export const deleteSubscriptionById = async (id: string): Promise<boolean> => {
-  return Promise.resolve(Boolean(id));
+export const updateSubscription = async (
+  id: string,
+  updates: Partial<Omit<Subscription, 'id'>>,
+  userId?: string
+): Promise<Subscription> => {
+  const key = getStorageKey(userId);
+  const current = await fetchSubscriptions(userId);
+
+  let updatedTarget: Subscription | null = null;
+  const updatedList = current.map((item) => {
+    if (item.id === id) {
+      updatedTarget = { ...item, ...updates };
+      return updatedTarget;
+    }
+    return item;
+  });
+
+  if (!updatedTarget) {
+    throw new Error('Abonelik bulunamadı.');
+  }
+
+  await AsyncStorage.setItem(key, JSON.stringify(updatedList));
+  return updatedTarget;
+};
+
+export const deleteSubscriptionById = async (
+  id: string,
+  userId?: string
+): Promise<boolean> => {
+  const key = getStorageKey(userId);
+  const current = await fetchSubscriptions(userId);
+  const filtered = current.filter((s) => s.id !== id);
+  await AsyncStorage.setItem(key, JSON.stringify(filtered));
+  return true;
+};
+
+export const toggleSubscriptionStatus = async (
+  id: string,
+  userId?: string
+): Promise<Subscription> => {
+  const key = getStorageKey(userId);
+  const current = await fetchSubscriptions(userId);
+
+  let target: Subscription | null = null;
+  const updatedList = current.map((item) => {
+    if (item.id === id) {
+      target = { ...item, isActive: !item.isActive };
+      return target;
+    }
+    return item;
+  });
+
+  if (!target) {
+    throw new Error('Abonelik bulunamadı.');
+  }
+
+  await AsyncStorage.setItem(key, JSON.stringify(updatedList));
+  return target;
 };

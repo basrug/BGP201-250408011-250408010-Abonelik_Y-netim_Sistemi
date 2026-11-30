@@ -8,130 +8,137 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  ActivityIndicator,
 } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 import { SPACING, FONT_SIZES } from '../constants/theme';
 import { RootStackScreenProps } from '../navigation/types';
 
 export const LoginScreen: React.FC<RootStackScreenProps<'Login'>> = ({ navigation }) => {
   const { theme } = useTheme();
+  const { login, loginAsDemo } = useAuth();
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  const handleLogin = (): void => {
-    navigation.replace('MainTabs');
+  const handleLogin = async (): Promise<void> => {
+    setErrorMessage(null);
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setErrorMessage('Lütfen e-posta adresinizi giriniz.');
+      return;
+    }
+    if (!password) {
+      setErrorMessage('Lütfen şifrenizi giriniz.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await login(trimmedEmail, password);
+      navigation.replace('MainTabs');
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Giriş yapılamadı.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleNavigateRegister = (): void => {
-    navigation.navigate('Register');
-  };
-
-  const dynamicStyles = {
-    container: {
-      backgroundColor: theme.background,
-    },
-    title: {
-      color: theme.primary,
-    },
-    subtitle: {
-      color: theme.textSecondary,
-    },
-    card: {
-      backgroundColor: theme.surface,
-      borderColor: theme.border,
-    },
-    label: {
-      color: theme.text,
-    },
-    input: {
-      backgroundColor: theme.background,
-      borderColor: theme.border,
-      color: theme.text,
-    },
-    loginButton: {
-      backgroundColor: theme.primary,
-    },
-    loginButtonText: {
-      color: theme.buttonText,
-    },
-    demoButton: {
-      borderColor: theme.primary,
-    },
-    demoButtonText: {
-      color: theme.primary,
-    },
-    registerText: {
-      color: theme.textSecondary,
-    },
-    registerLinkText: {
-      color: theme.primary,
-    },
+  const handleDemoLogin = async (): Promise<void> => {
+    setErrorMessage(null);
+    setIsSubmitting(true);
+    try {
+      await loginAsDemo();
+      navigation.replace('MainTabs');
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Demo girişi başarısız.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <KeyboardAvoidingView
-      style={[styles.screen, dynamicStyles.container]}
+      style={[styles.screen, { backgroundColor: theme.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.headerContainer}>
-          <Text style={[styles.appTitle, dynamicStyles.title]}>Abonelik Sistemi</Text>
-          <Text style={[styles.subtitle, dynamicStyles.subtitle]}>
+          <Text style={[styles.appTitle, { color: theme.primary }]}>Abonelik Sistemi</Text>
+          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
             Tüm aboneliklerinizi tek merkezden takip edin
           </Text>
         </View>
 
-        <View style={[styles.card, dynamicStyles.card]}>
+        <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          {errorMessage ? (
+            <View style={[styles.errorBox, { borderColor: theme.error, backgroundColor: theme.background }]}>
+              <Text style={[styles.errorMessage, { color: theme.error }]}>{errorMessage}</Text>
+            </View>
+          ) : null}
+
           <View style={styles.fieldGroup}>
-            <Text style={[styles.label, dynamicStyles.label]}>E-Posta Adresi</Text>
+            <Text style={[styles.label, { color: theme.text }]}>E-Posta Adresi</Text>
             <TextInput
-              style={[styles.input, dynamicStyles.input]}
+              style={[styles.input, { backgroundColor: theme.background, borderColor: theme.border, color: theme.text }]}
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(text) => {
+                setEmail(text);
+                if (errorMessage) setErrorMessage(null);
+              }}
               placeholder="ornek@mail.com"
               placeholderTextColor={theme.textSecondary}
               keyboardType="email-address"
               autoCapitalize="none"
+              editable={!isSubmitting}
             />
           </View>
 
           <View style={styles.fieldGroup}>
-            <Text style={[styles.label, dynamicStyles.label]}>Şifre</Text>
+            <Text style={[styles.label, { color: theme.text }]}>Şifre</Text>
             <TextInput
-              style={[styles.input, dynamicStyles.input]}
+              style={[styles.input, { backgroundColor: theme.background, borderColor: theme.border, color: theme.text }]}
               value={password}
-              onChangeText={setPassword}
+              onChangeText={(text) => {
+                setPassword(text);
+                if (errorMessage) setErrorMessage(null);
+              }}
               placeholder="••••••••"
               placeholderTextColor={theme.textSecondary}
               secureTextEntry
+              editable={!isSubmitting}
             />
           </View>
 
           <TouchableOpacity
-            style={[styles.primaryButton, dynamicStyles.loginButton]}
+            style={[styles.primaryButton, { backgroundColor: theme.primary }]}
             onPress={handleLogin}
+            disabled={isSubmitting}
             activeOpacity={0.8}
           >
-            <Text style={[styles.primaryButtonText, dynamicStyles.loginButtonText]}>Giriş Yap</Text>
+            {isSubmitting ? (
+              <ActivityIndicator size="small" color={theme.buttonText} />
+            ) : (
+              <Text style={[styles.primaryButtonText, { color: theme.buttonText }]}>Giriş Yap</Text>
+            )}
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.secondaryButton, dynamicStyles.demoButton]}
-            onPress={handleLogin}
+            style={[styles.secondaryButton, { borderColor: theme.primary }]}
+            onPress={handleDemoLogin}
+            disabled={isSubmitting}
             activeOpacity={0.8}
           >
-            <Text style={[styles.secondaryButtonText, dynamicStyles.demoButtonText]}>
-              Demo Modunda Giriş
-            </Text>
+            <Text style={[styles.secondaryButtonText, { color: theme.primary }]}>Demo Modunda Giriş</Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.footerContainer}>
-          <Text style={[styles.footerText, dynamicStyles.registerText]}>
-            Henüz hesabınız yok mu?{' '}
-          </Text>
-          <TouchableOpacity onPress={handleNavigateRegister}>
-            <Text style={[styles.linkText, dynamicStyles.registerLinkText]}>Kayıt Olun</Text>
+          <Text style={[styles.footerText, { color: theme.textSecondary }]}>Henüz hesabınız yok mu? </Text>
+          <TouchableOpacity onPress={() => navigation.navigate('Register')} disabled={isSubmitting}>
+            <Text style={[styles.linkText, { color: theme.primary }]}>Kayıt Olun</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -140,41 +147,21 @@ export const LoginScreen: React.FC<RootStackScreenProps<'Login'>> = ({ navigatio
 };
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
+  screen: { flex: 1 },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.xl,
   },
-  headerContainer: {
-    alignItems: 'center',
-    marginBottom: SPACING.xl,
-  },
-  appTitle: {
-    fontSize: FONT_SIZES.xxl,
-    fontWeight: '700',
-    marginBottom: SPACING.xs,
-  },
-  subtitle: {
-    fontSize: FONT_SIZES.sm,
-    textAlign: 'center',
-  },
-  card: {
-    borderRadius: SPACING.md,
-    borderWidth: 1,
-    padding: SPACING.lg,
-  },
-  fieldGroup: {
-    marginBottom: SPACING.md,
-  },
-  label: {
-    fontSize: FONT_SIZES.sm,
-    fontWeight: '600',
-    marginBottom: SPACING.xs,
-  },
+  headerContainer: { alignItems: 'center', marginBottom: SPACING.xl },
+  appTitle: { fontSize: FONT_SIZES.xxl, fontWeight: '700', marginBottom: SPACING.xs },
+  subtitle: { fontSize: FONT_SIZES.sm, textAlign: 'center' },
+  card: { borderRadius: SPACING.md, borderWidth: 1, padding: SPACING.lg },
+  errorBox: { borderWidth: 1, borderRadius: SPACING.sm, padding: SPACING.sm, marginBottom: SPACING.md },
+  errorMessage: { fontSize: FONT_SIZES.xs, fontWeight: '500', textAlign: 'center' },
+  fieldGroup: { marginBottom: SPACING.md },
+  label: { fontSize: FONT_SIZES.sm, fontWeight: '600', marginBottom: SPACING.xs },
   input: {
     borderWidth: 1,
     borderRadius: SPACING.sm,
@@ -186,33 +173,22 @@ const styles = StyleSheet.create({
     borderRadius: SPACING.sm,
     paddingVertical: SPACING.md,
     alignItems: 'center',
+    justifyContent: 'center',
     marginTop: SPACING.sm,
+    minHeight: 48,
   },
-  primaryButtonText: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '600',
-  },
+  primaryButtonText: { fontSize: FONT_SIZES.md, fontWeight: '600' },
   secondaryButton: {
     borderWidth: 1,
     borderRadius: SPACING.sm,
     paddingVertical: SPACING.md,
     alignItems: 'center',
-    marginTop: SPACING.sm,
-  },
-  secondaryButtonText: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '600',
-  },
-  footerContainer: {
-    flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: SPACING.lg,
+    marginTop: SPACING.sm,
+    minHeight: 48,
   },
-  footerText: {
-    fontSize: FONT_SIZES.sm,
-  },
-  linkText: {
-    fontSize: FONT_SIZES.sm,
-    fontWeight: '600',
-  },
+  secondaryButtonText: { fontSize: FONT_SIZES.md, fontWeight: '600' },
+  footerContainer: { flexDirection: 'row', justifyContent: 'center', marginTop: SPACING.lg },
+  footerText: { fontSize: FONT_SIZES.sm },
+  linkText: { fontSize: FONT_SIZES.sm, fontWeight: '600' },
 });
