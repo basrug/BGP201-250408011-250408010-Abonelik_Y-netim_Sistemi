@@ -9,6 +9,7 @@ export const INITIAL_MOCK_SUBSCRIPTIONS: Subscription[] = [
     billingCycle: 'monthly',
     paymentDay: 15,
     category: 'Eğlence',
+    isActive: true,
   },
   {
     id: '2',
@@ -18,6 +19,7 @@ export const INITIAL_MOCK_SUBSCRIPTIONS: Subscription[] = [
     billingCycle: 'monthly',
     paymentDay: 22,
     category: 'Eğlence',
+    isActive: true,
   },
   {
     id: '3',
@@ -27,6 +29,7 @@ export const INITIAL_MOCK_SUBSCRIPTIONS: Subscription[] = [
     billingCycle: 'monthly',
     paymentDay: 5,
     category: 'Yazılım',
+    isActive: true,
   },
 ];
 
