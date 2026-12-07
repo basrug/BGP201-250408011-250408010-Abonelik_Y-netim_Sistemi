@@ -30,6 +30,14 @@ interface StoredUserAccount {
   createdAt: string;
 }
 
+interface FirebaseAuthApiResponse {
+  localId?: string;
+  email?: string;
+  displayName?: string;
+  idToken?: string;
+  error?: { message?: string };
+}
+
 type AuthListener = (user: AuthUser | null) => void;
 const authListeners: AuthListener[] = [];
 
@@ -93,11 +101,7 @@ export const onAuthStateChanged = (listener: AuthListener): (() => void) => {
 export const getCurrentUser = async (): Promise<AuthUser | null> => {
   try {
     const json = await AsyncStorage.getItem(AUTH_STORAGE_KEY);
-    if (!json) {
-      return null;
-    }
-    const user: AuthUser = JSON.parse(json);
-    return user;
+    return json ? (JSON.parse(json) as AuthUser) : null;
   } catch {
     return null;
   }
@@ -106,17 +110,33 @@ export const getCurrentUser = async (): Promise<AuthUser | null> => {
 const getStoredUsers = async (): Promise<StoredUserAccount[]> => {
   try {
     const json = await AsyncStorage.getItem(USERS_STORAGE_KEY);
-    if (!json) {
-      return [];
-    }
-    return JSON.parse(json) as StoredUserAccount[];
+    return json ? (JSON.parse(json) as StoredUserAccount[]) : [];
   } catch {
     return [];
   }
 };
 
-const saveStoredUsers = async (users: StoredUserAccount[]): Promise<void> => {
-  await AsyncStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+const postFirebaseEndpoint = async (
+  endpoint: string,
+  payload: Record<string, string | boolean>
+): Promise<FirebaseAuthApiResponse> => {
+  const url = `https://identitytoolkit.googleapis.com/v1/${endpoint}?key=${FIREBASE_CONFIG.apiKey}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = (await res.json()) as FirebaseAuthApiResponse;
+  if (!res.ok) {
+    throw new Error(mapFirebaseErrorToTurkish(data?.error?.message || 'REQUEST_FAILED'));
+  }
+  return data;
+};
+
+const persistActiveUser = async (authUser: AuthUser): Promise<AuthUser> => {
+  await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authUser));
+  notifyAuthListeners(authUser);
+  return authUser;
 };
 
 export const registerWithEmailPassword = async (
@@ -134,35 +154,21 @@ export const registerWithEmailPassword = async (
     throw new Error(mapFirebaseErrorToTurkish('WEAK_PASSWORD'));
   }
 
-  // Firebase Identity Toolkit REST API çağrısı
   const isRealKey = !FIREBASE_CONFIG.apiKey.includes('DEMO_KEY');
   if (isRealKey) {
     try {
-      const url = `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FIREBASE_CONFIG.apiKey}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: trimmedEmail,
-          password: pass,
-          returnSecureToken: true,
-        }),
+      const data = await postFirebaseEndpoint('accounts:signUp', {
+        email: trimmedEmail,
+        password: pass,
+        returnSecureToken: true,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        const errorMsg = data?.error?.message || 'REGISTRATION_FAILED';
-        throw new Error(mapFirebaseErrorToTurkish(errorMsg));
-      }
-      const authUser: AuthUser = {
-        uid: data.localId,
-        email: data.email,
-        displayName: trimmedName || data.email.split('@')[0],
+      return await persistActiveUser({
+        uid: data.localId || `user_${Date.now()}`,
+        email: data.email || trimmedEmail,
+        displayName: trimmedName || trimmedEmail.split('@')[0],
         idToken: data.idToken,
         createdAt: new Date().toISOString(),
-      };
-      await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authUser));
-      notifyAuthListeners(authUser);
-      return authUser;
+      });
     } catch (err) {
       if (err instanceof Error && !err.message.includes('Ağ')) {
         throw err;
@@ -170,10 +176,8 @@ export const registerWithEmailPassword = async (
     }
   }
 
-  // Çevrimdışı / Demo Yerel Depolama Fallback
   const existingUsers = await getStoredUsers();
-  const alreadyExists = existingUsers.some((u) => u.email === trimmedEmail);
-  if (alreadyExists) {
+  if (existingUsers.some((u) => u.email === trimmedEmail)) {
     throw new Error(mapFirebaseErrorToTurkish('EMAIL_EXISTS'));
   }
 
@@ -184,19 +188,14 @@ export const registerWithEmailPassword = async (
     displayName: trimmedName || trimmedEmail.split('@')[0],
     createdAt: new Date().toISOString(),
   };
+  await AsyncStorage.setItem(USERS_STORAGE_KEY, JSON.stringify([...existingUsers, newAccount]));
 
-  await saveStoredUsers([...existingUsers, newAccount]);
-
-  const authUser: AuthUser = {
+  return await persistActiveUser({
     uid: newAccount.uid,
     email: newAccount.email,
     displayName: newAccount.displayName,
     createdAt: newAccount.createdAt,
-  };
-
-  await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authUser));
-  notifyAuthListeners(authUser);
-  return authUser;
+  });
 };
 
 export const loginWithEmailPassword = async (
@@ -212,35 +211,21 @@ export const loginWithEmailPassword = async (
     throw new Error(mapFirebaseErrorToTurkish('INVALID_PASSWORD'));
   }
 
-  // Firebase Identity Toolkit REST API çağrısı
   const isRealKey = !FIREBASE_CONFIG.apiKey.includes('DEMO_KEY');
   if (isRealKey) {
     try {
-      const url = `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_CONFIG.apiKey}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: trimmedEmail,
-          password: pass,
-          returnSecureToken: true,
-        }),
+      const data = await postFirebaseEndpoint('accounts:signInWithPassword', {
+        email: trimmedEmail,
+        password: pass,
+        returnSecureToken: true,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        const errorMsg = data?.error?.message || 'INVALID_LOGIN_CREDENTIALS';
-        throw new Error(mapFirebaseErrorToTurkish(errorMsg));
-      }
-      const authUser: AuthUser = {
-        uid: data.localId,
-        email: data.email,
-        displayName: data.displayName || data.email.split('@')[0],
+      return await persistActiveUser({
+        uid: data.localId || `user_${Date.now()}`,
+        email: data.email || trimmedEmail,
+        displayName: data.displayName || trimmedEmail.split('@')[0],
         idToken: data.idToken,
         createdAt: new Date().toISOString(),
-      };
-      await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authUser));
-      notifyAuthListeners(authUser);
-      return authUser;
+      });
     } catch (err) {
       if (err instanceof Error && !err.message.includes('Ağ')) {
         throw err;
@@ -248,39 +233,61 @@ export const loginWithEmailPassword = async (
     }
   }
 
-  // Çevrimdışı / Demo Kullanıcı Kontrolü
   const storedUsers = await getStoredUsers();
   const matchedUser = storedUsers.find((u) => u.email === trimmedEmail);
-
   if (matchedUser) {
     if (matchedUser.passwordHash !== pass) {
       throw new Error(mapFirebaseErrorToTurkish('INVALID_PASSWORD'));
     }
-    const authUser: AuthUser = {
+    return await persistActiveUser({
       uid: matchedUser.uid,
       email: matchedUser.email,
       displayName: matchedUser.displayName,
       createdAt: matchedUser.createdAt,
-    };
-    await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(authUser));
-    notifyAuthListeners(authUser);
-    return authUser;
+    });
   }
 
-  // Varsayılan Demo Kullanıcı Hesabı
   if (trimmedEmail === 'demo@abonelik.com' && pass === '123456') {
-    const demoUser: AuthUser = {
+    return await persistActiveUser({
       uid: 'demo_user_1',
       email: 'demo@abonelik.com',
       displayName: 'Demo Kullanıcı',
       createdAt: new Date().toISOString(),
-    };
-    await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(demoUser));
-    notifyAuthListeners(demoUser);
-    return demoUser;
+    });
   }
 
   throw new Error(mapFirebaseErrorToTurkish('EMAIL_NOT_FOUND'));
+};
+
+export const sendPasswordResetEmail = async (email: string): Promise<void> => {
+  const trimmedEmail = email.trim().toLowerCase();
+  if (!trimmedEmail || !trimmedEmail.includes('@')) {
+    throw new Error(mapFirebaseErrorToTurkish('INVALID_EMAIL'));
+  }
+
+  const isRealKey = !FIREBASE_CONFIG.apiKey.includes('DEMO_KEY');
+  if (isRealKey) {
+    try {
+      await postFirebaseEndpoint('accounts:sendOobCode', {
+        requestType: 'PASSWORD_RESET',
+        email: trimmedEmail,
+      });
+      return;
+    } catch (err) {
+      if (err instanceof Error && !err.message.includes('Ağ')) {
+        throw err;
+      }
+    }
+  }
+
+  const storedUsers = await getStoredUsers();
+  const exists =
+    trimmedEmail === 'demo@abonelik.com' ||
+    storedUsers.some((u) => u.email === trimmedEmail);
+
+  if (!exists) {
+    throw new Error(mapFirebaseErrorToTurkish('EMAIL_NOT_FOUND'));
+  }
 };
 
 export const logoutUser = async (): Promise<void> => {

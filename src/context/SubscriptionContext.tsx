@@ -8,7 +8,13 @@ import React, {
   ReactNode,
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Subscription, Currency, ExchangeRates } from '../types';
+import {
+  Subscription,
+  Currency,
+  ExchangeRates,
+  ReminderLeadDays,
+  ReminderSettings,
+} from '../types';
 import { useAuth } from './AuthContext';
 import {
   fetchSubscriptions,
@@ -22,6 +28,13 @@ import {
   convertCurrency,
   FALLBACK_RATES,
 } from '../services/currencyService';
+import {
+  DEFAULT_REMINDER_SETTINGS,
+  loadReminderSettings,
+  saveReminderSettings,
+  scheduleAllSubscriptionReminders,
+  cancelAllSubscriptionReminders,
+} from '../services/notificationService';
 
 const CURRENCY_PREF_KEY = '@abonelik_currency_pref';
 
@@ -38,6 +51,12 @@ interface SubscriptionContextType {
   convertAmount: (amount: number, from: Currency, to: Currency) => number;
   totalMonthlyExpense: number;
   refreshSubscriptions: () => Promise<void>;
+  refreshExchangeRates: () => Promise<ExchangeRates>;
+  isRefreshingRates: boolean;
+  reminderSettings: ReminderSettings;
+  toggleReminders: (enabled: boolean) => Promise<boolean>;
+  setReminderDaysBefore: (days: ReminderLeadDays) => Promise<void>;
+  scheduledRemindersCount: number;
 }
 
 const SubscriptionContext = createContext<SubscriptionContextType | undefined>(undefined);
@@ -52,18 +71,26 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({ chil
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [selectedCurrency, setSelectedCurrencyState] = useState<Currency>('TRY');
   const [exchangeRates, setExchangeRates] = useState<ExchangeRates>(FALLBACK_RATES);
+  const [isRefreshingRates, setIsRefreshingRates] = useState<boolean>(false);
+  const [reminderSettings, setReminderSettings] = useState<ReminderSettings>(
+    DEFAULT_REMINDER_SETTINGS
+  );
+  const [scheduledRemindersCount, setScheduledRemindersCount] = useState<number>(0);
 
   const loadData = useCallback(async (): Promise<void> => {
     setIsLoading(true);
     try {
-      const [subs, rates, prefCurrency] = await Promise.all([
+      const [subs, rates, prefCurrency, storedReminders] = await Promise.all([
         fetchSubscriptions(user?.uid),
-        fetchExchangeRates(),
+        fetchExchangeRates(false),
         AsyncStorage.getItem(CURRENCY_PREF_KEY),
+        loadReminderSettings(),
       ]);
 
       setSubscriptions(subs);
       setExchangeRates(rates);
+      setReminderSettings(storedReminders);
+
       if (prefCurrency === 'TRY' || prefCurrency === 'USD' || prefCurrency === 'EUR') {
         setSelectedCurrencyState(prefCurrency);
       }
@@ -78,9 +105,74 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({ chil
     loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (isLoading) {
+      return;
+    }
+    if (reminderSettings.enabled) {
+      scheduleAllSubscriptionReminders(subscriptions, reminderSettings.daysBefore)
+        .then((res) => {
+          setScheduledRemindersCount(res.scheduledCount);
+        })
+        .catch(() => {});
+    }
+  }, [subscriptions, reminderSettings.enabled, reminderSettings.daysBefore, isLoading]);
+
   const setSelectedCurrency = (currency: Currency): void => {
     setSelectedCurrencyState(currency);
     AsyncStorage.setItem(CURRENCY_PREF_KEY, currency).catch(() => {});
+  };
+
+  const refreshExchangeRates = async (): Promise<ExchangeRates> => {
+    setIsRefreshingRates(true);
+    try {
+      const freshRates = await fetchExchangeRates(true);
+      setExchangeRates(freshRates);
+      return freshRates;
+    } finally {
+      setIsRefreshingRates(false);
+    }
+  };
+
+  const toggleReminders = async (enabled: boolean): Promise<boolean> => {
+    if (!enabled) {
+      await cancelAllSubscriptionReminders();
+      const next: ReminderSettings = { ...reminderSettings, enabled: false };
+      setReminderSettings(next);
+      setScheduledRemindersCount(0);
+      await saveReminderSettings(next);
+      return true;
+    }
+
+    const result = await scheduleAllSubscriptionReminders(
+      subscriptions,
+      reminderSettings.daysBefore
+    );
+
+    if (!result.granted) {
+      const disabled: ReminderSettings = { ...reminderSettings, enabled: false };
+      setReminderSettings(disabled);
+      setScheduledRemindersCount(0);
+      await saveReminderSettings(disabled);
+      return false;
+    }
+
+    const next: ReminderSettings = { ...reminderSettings, enabled: true };
+    setReminderSettings(next);
+    setScheduledRemindersCount(result.scheduledCount);
+    await saveReminderSettings(next);
+    return true;
+  };
+
+  const setReminderDaysBefore = async (days: ReminderLeadDays): Promise<void> => {
+    const next: ReminderSettings = { ...reminderSettings, daysBefore: days };
+    setReminderSettings(next);
+    await saveReminderSettings(next);
+
+    if (next.enabled) {
+      const result = await scheduleAllSubscriptionReminders(subscriptions, days);
+      setScheduledRemindersCount(result.scheduledCount);
+    }
   };
 
   const addSubscription = (sub: Omit<Subscription, 'id'>): void => {
@@ -101,7 +193,6 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({ chil
         );
       })
       .catch(() => {
-        // Hata durumunda geri al
         setSubscriptions((prev) => prev.filter((item) => item.id !== tempId));
       });
   };
@@ -173,6 +264,12 @@ export const SubscriptionProvider: React.FC<SubscriptionProviderProps> = ({ chil
         convertAmount,
         totalMonthlyExpense,
         refreshSubscriptions: loadData,
+        refreshExchangeRates,
+        isRefreshingRates,
+        reminderSettings,
+        toggleReminders,
+        setReminderDaysBefore,
+        scheduledRemindersCount,
       }}
     >
       {children}

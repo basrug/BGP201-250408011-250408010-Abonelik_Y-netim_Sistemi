@@ -4,6 +4,7 @@ import {
   onAuthStateChanged,
   loginWithEmailPassword,
   registerWithEmailPassword,
+  sendPasswordResetEmail,
   logoutUser,
 } from '../services/firebase';
 
@@ -13,6 +14,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   login: (email: string, pass: string) => Promise<void>;
   register: (email: string, pass: string, name: string) => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   loginAsDemo: () => Promise<void>;
 }
@@ -39,33 +41,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, []);
 
   const login = async (email: string, pass: string): Promise<void> => {
-    setIsLoading(true);
-    try {
-      const loggedInUser = await loginWithEmailPassword(email, pass);
-      setUser(loggedInUser);
-    } finally {
-      setIsLoading(false);
-    }
+    const loggedInUser = await loginWithEmailPassword(email, pass);
+    setUser(loggedInUser);
   };
 
   const register = async (email: string, pass: string, name: string): Promise<void> => {
-    setIsLoading(true);
-    try {
-      const registeredUser = await registerWithEmailPassword(email, pass, name);
-      setUser(registeredUser);
-    } finally {
-      setIsLoading(false);
-    }
+    const registeredUser = await registerWithEmailPassword(email, pass, name);
+    setUser(registeredUser);
+  };
+
+  const resetPassword = async (email: string): Promise<void> => {
+    await sendPasswordResetEmail(email);
   };
 
   const logout = async (): Promise<void> => {
-    setIsLoading(true);
-    try {
-      await logoutUser();
-      setUser(null);
-    } finally {
-      setIsLoading(false);
-    }
+    await logoutUser();
+    setUser(null);
   };
 
   const loginAsDemo = async (): Promise<void> => {
@@ -80,6 +71,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         isAuthenticated: Boolean(user),
         login,
         register,
+        resetPassword,
         logout,
         loginAsDemo,
       }}
