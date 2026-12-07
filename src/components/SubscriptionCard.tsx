@@ -7,41 +7,46 @@ import {
   StyleProp,
   ViewStyle,
 } from 'react-native';
-import { Subscription, SubscriptionCategory } from '../types';
+import { Ionicons } from '@expo/vector-icons';
+import { Subscription } from '../types';
 import { useTheme } from '../context/ThemeContext';
-import { SPACING, FONT_SIZES } from '../constants/theme';
+import { useSubscriptions } from '../context/SubscriptionContext';
+import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants/theme';
+import { formatCurrency } from '../services/currencyService';
+import { getCategoryMeta, getDueBadgeMeta } from '../utils/subscriptionHelpers';
+import { getDaysUntilDate, usePaymentSchedule } from '../utils/paymentDates';
 
 export interface SubscriptionCardProps {
   subscription: Subscription;
   onPress?: (subscription: Subscription) => void;
   onDelete?: (id: string) => void;
+  daysRemaining?: number;
   style?: StyleProp<ViewStyle>;
 }
-
-const CATEGORY_COLORS: Record<SubscriptionCategory, string> = {
-  Eğlence: '#8338EC',
-  Yazılım: '#3A86FF',
-  Fatura: '#FB5607',
-  Eğitim: '#06D6A0',
-  Diğer: '#6C757D',
-};
-
-const CURRENCY_SYMBOLS: Record<string, string> = {
-  TRY: '₺',
-  USD: '$',
-  EUR: '€',
-};
 
 export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
   subscription,
   onPress,
   onDelete,
+  daysRemaining: propDaysRemaining,
   style,
 }) => {
   const { theme } = useTheme();
-  const categoryColor = CATEGORY_COLORS[subscription.category] || theme.colors.primary;
-  const currencySymbol = CURRENCY_SYMBOLS[subscription.currency] || subscription.currency;
+  const { selectedCurrency, convertAmount } = useSubscriptions();
+  const { getNextDate } = usePaymentSchedule();
 
+  const categoryMeta = getCategoryMeta(subscription.category, theme);
+  const convertedAmount = convertAmount(
+    subscription.amount,
+    subscription.currency,
+    selectedCurrency
+  );
+
+  const computedDays =
+    propDaysRemaining !== undefined
+      ? propDaysRemaining
+      : getDaysUntilDate(getNextDate(subscription));
+  const dueBadge = getDueBadgeMeta(computedDays, theme);
   const cycleText = subscription.billingCycle === 'monthly' ? 'Aylık' : 'Yıllık';
 
   return (
@@ -51,45 +56,82 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
       style={[
         styles.card,
         {
-          backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.border,
-          opacity: subscription.isActive ? 1 : 0.6,
+          backgroundColor: theme.surface,
+          borderColor: theme.border,
+          opacity: subscription.isActive ? 1 : 0.65,
         },
         style,
       ]}
     >
       <View style={styles.cardHeader}>
         <View style={styles.titleContainer}>
-          <Text
-            style={[styles.name, { color: theme.colors.text }]}
-            numberOfLines={1}
-          >
-            {subscription.name}
-          </Text>
-          <View
-            style={[
-              styles.categoryBadge,
-              { backgroundColor: `${categoryColor}20` },
-            ]}
-          >
-            <Text style={[styles.categoryText, { color: categoryColor }]}>
-              {subscription.category}
+          <View style={styles.nameRow}>
+            <View
+              style={[
+                styles.iconCircle,
+                { backgroundColor: `${categoryMeta.color}18` },
+              ]}
+            >
+              <Ionicons
+                name={categoryMeta.icon}
+                size={16}
+                color={categoryMeta.color}
+              />
+            </View>
+            <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
+              {subscription.name}
             </Text>
+          </View>
+
+          <View style={styles.badgeRow}>
+            <View
+              style={[
+                styles.categoryBadge,
+                { backgroundColor: `${categoryMeta.color}1A` },
+              ]}
+            >
+              <Text style={[styles.categoryText, { color: categoryMeta.color }]}>
+                {subscription.category}
+              </Text>
+            </View>
+
+            {subscription.isActive && (
+              <View
+                style={[
+                  styles.dueBadge,
+                  { backgroundColor: `${dueBadge.color}1A` },
+                ]}
+              >
+                <Ionicons
+                  name={dueBadge.isOverdue ? 'alert-circle-outline' : 'time-outline'}
+                  size={12}
+                  color={dueBadge.color}
+                />
+                <Text style={[styles.dueBadgeText, { color: dueBadge.color }]}>
+                  {dueBadge.label}
+                </Text>
+              </View>
+            )}
           </View>
         </View>
 
         <View style={styles.priceContainer}>
-          <Text style={[styles.amount, { color: theme.colors.primary }]}>
-            {subscription.amount.toFixed(2)} {currencySymbol}
+          <Text style={[styles.amount, { color: theme.primary }]}>
+            {formatCurrency(convertedAmount, selectedCurrency)}
           </Text>
-          <Text style={[styles.cycleText, { color: theme.colors.textSecondary }]}>
+          <Text style={[styles.cycleText, { color: theme.textSecondary }]}>
             /{cycleText}
           </Text>
+          {subscription.currency !== selectedCurrency && (
+            <Text style={[styles.originalAmount, { color: theme.textSecondary }]}>
+              ({formatCurrency(subscription.amount, subscription.currency)})
+            </Text>
+          )}
         </View>
       </View>
 
-      <View style={styles.cardFooter}>
-        <Text style={[styles.paymentDayText, { color: theme.colors.textSecondary }]}>
+      <View style={[styles.cardFooter, { borderTopColor: theme.border }]}>
+        <Text style={[styles.paymentDayText, { color: theme.textSecondary }]}>
           Ödeme: Her ayın {subscription.paymentDay}. günü
         </Text>
 
@@ -99,8 +141,8 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
               styles.statusBadge,
               {
                 backgroundColor: subscription.isActive
-                  ? `${theme.colors.success}20`
-                  : `${theme.colors.textSecondary}20`,
+                  ? `${theme.success}20`
+                  : `${theme.textSecondary}20`,
               },
             ]}
           >
@@ -109,8 +151,8 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
                 styles.statusBadgeText,
                 {
                   color: subscription.isActive
-                    ? theme.colors.success
-                    : theme.colors.textSecondary,
+                    ? theme.success
+                    : theme.textSecondary,
                 },
               ]}
             >
@@ -123,7 +165,7 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
               onPress={() => onDelete(subscription.id)}
               style={styles.deleteButton}
             >
-              <Text style={[styles.deleteButtonText, { color: theme.colors.error }]}>
+              <Text style={[styles.deleteButtonText, { color: theme.error }]}>
                 Sil
               </Text>
             </TouchableOpacity>
@@ -136,14 +178,10 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 14,
+    borderRadius: BORDER_RADIUS.md,
     borderWidth: 1,
     padding: SPACING.md,
     marginBottom: SPACING.md,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
     elevation: 2,
   },
   cardHeader: {
@@ -156,37 +194,71 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: SPACING.sm,
   },
-  name: {
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '700',
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs + 2,
     marginBottom: SPACING.xs,
   },
+  iconCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: BORDER_RADIUS.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  name: {
+    fontSize: FONT_SIZES.md,
+    fontWeight: '700',
+    flex: 1,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.xs,
+  },
   categoryBadge: {
-    alignSelf: 'flex-start',
     paddingHorizontal: SPACING.sm,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: BORDER_RADIUS.xs + 2,
   },
   categoryText: {
     fontSize: FONT_SIZES.xs,
     fontWeight: '600',
   },
+  dueBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 2,
+    borderRadius: BORDER_RADIUS.xs + 2,
+  },
+  dueBadgeText: {
+    fontSize: FONT_SIZES.xs,
+    fontWeight: '700',
+  },
   priceContainer: {
     alignItems: 'flex-end',
   },
   amount: {
-    fontSize: FONT_SIZES.lg,
+    fontSize: FONT_SIZES.md,
     fontWeight: '800',
   },
   cycleText: {
     fontSize: FONT_SIZES.xs,
     fontWeight: '500',
   },
+  originalAmount: {
+    fontSize: FONT_SIZES.xs,
+    marginTop: 2,
+  },
   cardFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: SPACING.xs,
+    paddingTop: SPACING.sm,
+    borderTopWidth: 1,
   },
   paymentDayText: {
     fontSize: FONT_SIZES.xs,
@@ -201,7 +273,7 @@ const styles = StyleSheet.create({
   statusBadge: {
     paddingHorizontal: SPACING.sm,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: BORDER_RADIUS.xs + 2,
   },
   statusBadgeText: {
     fontSize: FONT_SIZES.xs,

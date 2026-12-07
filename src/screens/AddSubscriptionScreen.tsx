@@ -1,11 +1,13 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   StyleSheet,
   Text,
-  View,
   ScrollView,
   TouchableOpacity,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Keyboard,
 } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { useSubscriptions } from '../context/SubscriptionContext';
@@ -18,8 +20,11 @@ import {
   CATEGORY_OPTIONS,
 } from '../constants/theme';
 import { MainTabScreenProps } from '../navigation/types';
-import { CustomInput } from '../components/CustomInput';
+import { CustomInput, CustomInputRef } from '../components/CustomInput';
+import { ServiceTemplateChips } from '../components/ServiceTemplateChips';
+import { OptionChipGroup, OptionItem } from '../components/OptionChipGroup';
 import { validateSubscriptionForm } from '../utils/validation';
+import { ServiceTemplate } from '../utils/subscriptionHelpers';
 import { Currency, BillingCycle, SubscriptionCategory } from '../types';
 
 interface FormState {
@@ -35,14 +40,26 @@ interface FormErrors {
   paymentDay?: string;
 }
 
-export const AddSubscriptionScreen: React.FC<MainTabScreenProps<'AddSubscription'>> = ({
-  navigation,
-  route,
-}) => {
+const CURRENCY_ITEMS: OptionItem<Currency>[] = CURRENCY_OPTIONS.map((c) => ({
+  label: c,
+  value: c,
+}));
+
+const CYCLE_ITEMS: OptionItem<BillingCycle>[] = BILLING_CYCLE_OPTIONS.map((o) => ({
+  label: o.label,
+  value: o.value,
+}));
+
+const CATEGORY_ITEMS: OptionItem<SubscriptionCategory>[] = CATEGORY_OPTIONS.map(
+  (c) => ({ label: c, value: c })
+);
+
+export const AddSubscriptionScreen: React.FC<
+  MainTabScreenProps<'AddSubscription'>
+> = ({ navigation, route }) => {
   const { theme } = useTheme();
   const { addSubscription, subscriptions, updateSubscription } = useSubscriptions();
 
-  // Check edit mode via route params (passed from SubscriptionDetail)
   const editId = (route.params as { editId?: string } | undefined)?.editId ?? null;
   const editingSubscription = editId
     ? subscriptions.find((s) => s.id === editId) ?? null
@@ -60,7 +77,10 @@ export const AddSubscriptionScreen: React.FC<MainTabScreenProps<'AddSubscription
   const [category, setCategory] = useState<SubscriptionCategory>('Eğlence');
   const [errors, setErrors] = useState<FormErrors>({});
 
-  // Pre-fill form in edit mode
+  const amountRef = useRef<CustomInputRef>(null);
+  const paymentDayRef = useRef<CustomInputRef>(null);
+  const notesRef = useRef<CustomInputRef>(null);
+
   useEffect(() => {
     if (editingSubscription) {
       setForm({
@@ -85,7 +105,22 @@ export const AddSubscriptionScreen: React.FC<MainTabScreenProps<'AddSubscription
     [errors]
   );
 
+  const handleSelectTemplate = useCallback((template: ServiceTemplate): void => {
+    setForm((prev) => ({ ...prev, name: template.name }));
+    setCategory(template.category);
+    setErrors((prev) => ({ ...prev, name: undefined }));
+  }, []);
+
+  const resetForm = (): void => {
+    setForm({ name: '', amount: '', paymentDay: '', notes: '' });
+    setCurrency('TRY');
+    setBillingCycle('monthly');
+    setCategory('Eğlence');
+    setErrors({});
+  };
+
   const handleSubmit = (): void => {
+    Keyboard.dismiss();
     const validationErrors = validateSubscriptionForm({
       name: form.name,
       amount: form.amount,
@@ -113,251 +148,141 @@ export const AddSubscriptionScreen: React.FC<MainTabScreenProps<'AddSubscription
       Alert.alert('Güncellendi', 'Abonelik başarıyla güncellendi.', [
         { text: 'Tamam', onPress: () => navigation.goBack() },
       ]);
-    } else {
-      addSubscription({
-        name: form.name.trim(),
-        amount: normalizedAmount,
-        currency,
-        billingCycle,
-        paymentDay: parsedDay,
-        category,
-        isActive: true,
-        notes: form.notes.trim() || undefined,
-      });
-      Alert.alert('Eklendi', 'Abonelik başarıyla eklendi!', [
-        { text: 'Tamam', onPress: () => navigation.navigate('Subscriptions') },
-      ]);
+      return;
     }
+
+    addSubscription({
+      name: form.name.trim(),
+      amount: normalizedAmount,
+      currency,
+      billingCycle,
+      paymentDay: parsedDay,
+      category,
+      isActive: true,
+      notes: form.notes.trim() || undefined,
+    });
+    Alert.alert('Eklendi', 'Abonelik başarıyla eklendi!', [
+      {
+        text: 'Tamam',
+        onPress: () => {
+          resetForm();
+          navigation.navigate('Subscriptions');
+        },
+      },
+    ]);
   };
 
   return (
-    <ScrollView
-      style={[styles.screen, { backgroundColor: theme.colors.background }]}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
+    <KeyboardAvoidingView
+      style={[styles.screen, { backgroundColor: theme.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      {/* ── Text Inputs ─────────────────────────────── */}
-      <CustomInput
-        label="Servis Adı"
-        placeholder="örn: Netflix"
-        value={form.name}
-        onChangeText={(v) => updateField('name', v)}
-        error={errors.name}
-        autoCapitalize="words"
-        returnKeyType="next"
-      />
-
-      <CustomInput
-        label="Tutar"
-        placeholder="0.00"
-        value={form.amount}
-        onChangeText={(v) => updateField('amount', v)}
-        error={errors.amount}
-        keyboardType="decimal-pad"
-        returnKeyType="next"
-      />
-
-      <CustomInput
-        label="Ödeme Günü (1–31)"
-        placeholder="örn: 15"
-        value={form.paymentDay}
-        onChangeText={(v) => updateField('paymentDay', v)}
-        error={errors.paymentDay}
-        keyboardType="number-pad"
-        returnKeyType="next"
-      />
-
-      <CustomInput
-        label="Notlar (opsiyonel)"
-        placeholder="İsteğe bağlı not ekleyin"
-        value={form.notes}
-        onChangeText={(v) => updateField('notes', v)}
-        multiline
-        inputStyle={styles.notesInput}
-        returnKeyType="done"
-      />
-
-      {/* ── Currency Picker ─────────────────────────── */}
-      <Text style={[styles.fieldLabel, { color: theme.colors.textSecondary }]}>
-        Para Birimi
-      </Text>
-      <View style={styles.chipRow}>
-        {CURRENCY_OPTIONS.map((c) => (
-          <TouchableOpacity
-            key={c}
-            onPress={() => setCurrency(c as Currency)}
-            activeOpacity={0.7}
-            style={[
-              styles.selectorChip,
-              {
-                backgroundColor:
-                  currency === c ? theme.colors.primary : theme.colors.surface,
-                borderColor:
-                  currency === c ? theme.colors.primary : theme.colors.border,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.selectorChipText,
-                {
-                  color:
-                    currency === c ? theme.colors.buttonText : theme.colors.text,
-                },
-              ]}
-            >
-              {c}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* ── Billing Cycle Picker ────────────────────── */}
-      <Text style={[styles.fieldLabel, { color: theme.colors.textSecondary }]}>
-        Fatura Dönemi
-      </Text>
-      <View style={styles.chipRow}>
-        {BILLING_CYCLE_OPTIONS.map((opt) => (
-          <TouchableOpacity
-            key={opt.value}
-            onPress={() => setBillingCycle(opt.value as BillingCycle)}
-            activeOpacity={0.7}
-            style={[
-              styles.selectorChip,
-              {
-                backgroundColor:
-                  billingCycle === opt.value
-                    ? theme.colors.primary
-                    : theme.colors.surface,
-                borderColor:
-                  billingCycle === opt.value
-                    ? theme.colors.primary
-                    : theme.colors.border,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.selectorChipText,
-                {
-                  color:
-                    billingCycle === opt.value
-                      ? theme.colors.buttonText
-                      : theme.colors.text,
-                },
-              ]}
-            >
-              {opt.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* ── Category Picker ─────────────────────────── */}
-      <Text style={[styles.fieldLabel, { color: theme.colors.textSecondary }]}>
-        Kategori
-      </Text>
-      <View style={styles.categoryGrid}>
-        {CATEGORY_OPTIONS.map((cat) => (
-          <TouchableOpacity
-            key={cat}
-            onPress={() => setCategory(cat as SubscriptionCategory)}
-            activeOpacity={0.7}
-            style={[
-              styles.categoryChip,
-              {
-                backgroundColor:
-                  category === cat ? theme.colors.primary : theme.colors.surface,
-                borderColor:
-                  category === cat ? theme.colors.primary : theme.colors.border,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.selectorChipText,
-                {
-                  color:
-                    category === cat ? theme.colors.buttonText : theme.colors.text,
-                },
-              ]}
-            >
-              {cat}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* ── Submit Button ───────────────────────────── */}
-      <TouchableOpacity
-        style={[styles.submitButton, { backgroundColor: theme.colors.primary }]}
-        onPress={handleSubmit}
-        activeOpacity={0.85}
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.submitButtonText, { color: theme.colors.buttonText }]}>
-          {isEditMode ? 'Değişiklikleri Kaydet' : 'Abonelik Ekle'}
-        </Text>
-      </TouchableOpacity>
-    </ScrollView>
+        {!isEditMode && (
+          <ServiceTemplateChips
+            selectedName={form.name}
+            onSelectTemplate={handleSelectTemplate}
+          />
+        )}
+
+        <CustomInput
+          label="Servis Adı"
+          placeholder="örn: Netflix"
+          value={form.name}
+          onChangeText={(v) => updateField('name', v)}
+          error={errors.name}
+          autoCapitalize="words"
+          returnKeyType="next"
+          blurOnSubmit={false}
+          onSubmitEditing={() => amountRef.current?.focus()}
+        />
+
+        <CustomInput
+          ref={amountRef}
+          label="Tutar"
+          placeholder="0.00"
+          value={form.amount}
+          onChangeText={(v) => updateField('amount', v)}
+          error={errors.amount}
+          keyboardType="decimal-pad"
+          returnKeyType="next"
+          blurOnSubmit={false}
+          onSubmitEditing={() => paymentDayRef.current?.focus()}
+        />
+
+        <CustomInput
+          ref={paymentDayRef}
+          label="Ödeme Günü (1–31)"
+          placeholder="örn: 15"
+          value={form.paymentDay}
+          onChangeText={(v) => updateField('paymentDay', v)}
+          error={errors.paymentDay}
+          keyboardType="number-pad"
+          returnKeyType="next"
+          blurOnSubmit={false}
+          onSubmitEditing={() => notesRef.current?.focus()}
+        />
+
+        <CustomInput
+          ref={notesRef}
+          label="Notlar (opsiyonel)"
+          placeholder="İsteğe bağlı not ekleyin"
+          value={form.notes}
+          onChangeText={(v) => updateField('notes', v)}
+          multiline
+          inputStyle={styles.notesInput}
+          returnKeyType="done"
+          onSubmitEditing={() => Keyboard.dismiss()}
+        />
+
+        <OptionChipGroup
+          label="Para Birimi"
+          options={CURRENCY_ITEMS}
+          selectedValue={currency}
+          onSelect={setCurrency}
+        />
+
+        <OptionChipGroup
+          label="Fatura Dönemi"
+          options={CYCLE_ITEMS}
+          selectedValue={billingCycle}
+          onSelect={setBillingCycle}
+        />
+
+        <OptionChipGroup
+          label="Kategori"
+          options={CATEGORY_ITEMS}
+          selectedValue={category}
+          onSelect={setCategory}
+        />
+
+        <TouchableOpacity
+          style={[styles.submitButton, { backgroundColor: theme.primary }]}
+          onPress={handleSubmit}
+          activeOpacity={0.85}
+        >
+          <Text style={[styles.submitButtonText, { color: theme.buttonText }]}>
+            {isEditMode ? 'Değişiklikleri Kaydet' : 'Abonelik Ekle'}
+          </Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  content: {
-    padding: SPACING.md,
-    paddingBottom: SPACING.xxl,
-  },
-  fieldLabel: {
-    fontSize: FONT_SIZES.sm,
-    fontWeight: '600',
-    marginBottom: SPACING.sm,
-    marginTop: SPACING.xs,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-    marginBottom: SPACING.md,
-  },
-  categoryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-    marginBottom: SPACING.lg,
-  },
-  selectorChip: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderRadius: BORDER_RADIUS.full,
-    borderWidth: 1,
-  },
-  categoryChip: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderRadius: BORDER_RADIUS.full,
-    borderWidth: 1,
-  },
-  selectorChipText: {
-    fontSize: FONT_SIZES.sm,
-    fontWeight: '600',
-  },
-  notesInput: {
-    height: 80,
-    textAlignVertical: 'top',
-    paddingTop: SPACING.sm,
-  },
+  screen: { flex: 1 },
+  content: { padding: SPACING.md, paddingBottom: SPACING.xxl },
+  notesInput: { height: 80, textAlignVertical: 'top', paddingTop: SPACING.sm },
   submitButton: {
     borderRadius: BORDER_RADIUS.md,
     paddingVertical: SPACING.md + 2,
     alignItems: 'center',
     marginTop: SPACING.sm,
   },
-  submitButtonText: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '700',
-  },
+  submitButtonText: { fontSize: FONT_SIZES.md, fontWeight: '700' },
 });
