@@ -52,4 +52,20 @@ export interface ExchangeRates {
   USD: number;
   EUR: number;
   lastUpdated?: string;
+  fetchedAt?: number;
+  source?: 'api' | 'cache' | 'fallback';
 }
+
+export type ReminderLeadDays = 1 | 3 | 7;
+
+export interface ReminderSettings {
+  enabled: boolean;
+  daysBefore: ReminderLeadDays;
+}
+
+export interface ReminderSyncResult {
+  granted: boolean;
+  scheduledCount: number;
+}
+
+export type ExportFormat = 'summary' | 'csv' | 'json';

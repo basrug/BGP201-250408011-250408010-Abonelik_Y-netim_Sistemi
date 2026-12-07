@@ -77,6 +77,8 @@ export const BORDER_RADIUS = {
 
 export const CURRENCY_OPTIONS = ['TRY', 'USD', 'EUR'] as const;
 
+export const REMINDER_DAY_OPTIONS = [1, 3, 7] as const;
+
 export const BILLING_CYCLE_OPTIONS = [
   { label: 'Aylık', value: 'monthly' },
   { label: 'Yıllık', value: 'yearly' },
