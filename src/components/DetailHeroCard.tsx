@@ -4,8 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Currency, Subscription } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants/theme';
-import { formatCurrency } from '../services/currencyService';
 import {
+  formatMoney,
   getCategoryMeta,
   getDueBadgeMeta,
   getMonthlyEquivalent,
@@ -59,10 +59,16 @@ export const DetailHeroCard: React.FC<DetailHeroCardProps> = ({
         )}
       </View>
 
-      <Text style={[styles.name, { color: theme.text }]}>{subscription.name}</Text>
+      <Text
+        style={[styles.name, { color: theme.text }]}
+        numberOfLines={1}
+        ellipsizeMode="tail"
+      >
+        {subscription.name}
+      </Text>
 
       <Text style={[styles.amount, { color: catMeta.color }]}>
-        {formatCurrency(subscription.amount, subscription.currency)}
+        {formatMoney(subscription.amount, subscription.currency)}
         <Text style={[styles.cycle, { color: theme.textSecondary }]}>
           {' '}
           / {subscription.billingCycle === 'monthly' ? 'ay' : 'yıl'}
@@ -70,7 +76,7 @@ export const DetailHeroCard: React.FC<DetailHeroCardProps> = ({
       </Text>
 
       <Text style={[styles.monthlyHint, { color: theme.textSecondary }]}>
-        Aylık karşılık: {formatCurrency(monthlyConverted, selectedCurrency)}
+        Aylık karşılık: {formatMoney(monthlyConverted, selectedCurrency)}
       </Text>
 
       <View style={[styles.statusRow, { borderTopColor: theme.border }]}>

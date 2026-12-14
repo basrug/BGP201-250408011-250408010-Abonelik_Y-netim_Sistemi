@@ -12,8 +12,11 @@ import { Subscription } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import { useSubscriptions } from '../context/SubscriptionContext';
 import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants/theme';
-import { formatCurrency } from '../services/currencyService';
-import { getCategoryMeta, getDueBadgeMeta } from '../utils/subscriptionHelpers';
+import {
+  formatMoney,
+  getCategoryMeta,
+  getDueBadgeMeta,
+} from '../utils/subscriptionHelpers';
 import { getDaysUntilDate, usePaymentSchedule } from '../utils/paymentDates';
 
 export interface SubscriptionCardProps {
@@ -66,42 +69,27 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
       <View style={styles.cardHeader}>
         <View style={styles.titleContainer}>
           <View style={styles.nameRow}>
-            <View
-              style={[
-                styles.iconCircle,
-                { backgroundColor: `${categoryMeta.color}18` },
-              ]}
-            >
-              <Ionicons
-                name={categoryMeta.icon}
-                size={16}
-                color={categoryMeta.color}
-              />
+            <View style={[styles.iconCircle, { backgroundColor: `${categoryMeta.color}18` }]}>
+              <Ionicons name={categoryMeta.icon} size={16} color={categoryMeta.color} />
             </View>
-            <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
+            <Text
+              style={[styles.name, { color: theme.text }]}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
               {subscription.name}
             </Text>
           </View>
 
           <View style={styles.badgeRow}>
-            <View
-              style={[
-                styles.categoryBadge,
-                { backgroundColor: `${categoryMeta.color}1A` },
-              ]}
-            >
-              <Text style={[styles.categoryText, { color: categoryMeta.color }]}>
+            <View style={[styles.badge, { backgroundColor: `${categoryMeta.color}1A` }]}>
+              <Text style={[styles.badgeText, { color: categoryMeta.color }]}>
                 {subscription.category}
               </Text>
             </View>
 
             {subscription.isActive && (
-              <View
-                style={[
-                  styles.dueBadge,
-                  { backgroundColor: `${dueBadge.color}1A` },
-                ]}
-              >
+              <View style={[styles.dueBadge, { backgroundColor: `${dueBadge.color}1A` }]}>
                 <Ionicons
                   name={dueBadge.isOverdue ? 'alert-circle-outline' : 'time-outline'}
                   size={12}
@@ -117,14 +105,12 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
 
         <View style={styles.priceContainer}>
           <Text style={[styles.amount, { color: theme.primary }]}>
-            {formatCurrency(convertedAmount, selectedCurrency)}
+            {formatMoney(convertedAmount, selectedCurrency)}
           </Text>
-          <Text style={[styles.cycleText, { color: theme.textSecondary }]}>
-            /{cycleText}
-          </Text>
+          <Text style={[styles.cycleText, { color: theme.textSecondary }]}>/{cycleText}</Text>
           {subscription.currency !== selectedCurrency && (
             <Text style={[styles.originalAmount, { color: theme.textSecondary }]}>
-              ({formatCurrency(subscription.amount, subscription.currency)})
+              ({formatMoney(subscription.amount, subscription.currency)})
             </Text>
           )}
         </View>
@@ -138,7 +124,7 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
         <View style={styles.footerRight}>
           <View
             style={[
-              styles.statusBadge,
+              styles.badge,
               {
                 backgroundColor: subscription.isActive
                   ? `${theme.success}20`
@@ -149,11 +135,7 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
             <Text
               style={[
                 styles.statusBadgeText,
-                {
-                  color: subscription.isActive
-                    ? theme.success
-                    : theme.textSecondary,
-                },
+                { color: subscription.isActive ? theme.success : theme.textSecondary },
               ]}
             >
               {subscription.isActive ? 'Aktif' : 'Pasif'}
@@ -161,13 +143,11 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
           </View>
           {onDelete && (
             <TouchableOpacity
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               onPress={() => onDelete(subscription.id)}
               style={styles.deleteButton}
             >
-              <Text style={[styles.deleteButtonText, { color: theme.error }]}>
-                Sil
-              </Text>
+              <Text style={[styles.deleteButtonText, { color: theme.error }]}>Sil</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -190,10 +170,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginBottom: SPACING.sm,
   },
-  titleContainer: {
-    flex: 1,
-    marginRight: SPACING.sm,
-  },
+  titleContainer: { flex: 1, marginRight: SPACING.sm },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -207,25 +184,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  name: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '700',
-    flex: 1,
-  },
-  badgeRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.xs,
-  },
-  categoryBadge: {
+  name: { fontSize: FONT_SIZES.md, fontWeight: '700', flex: 1 },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs },
+  badge: {
     paddingHorizontal: SPACING.sm,
     paddingVertical: 2,
     borderRadius: BORDER_RADIUS.xs + 2,
   },
-  categoryText: {
-    fontSize: FONT_SIZES.xs,
-    fontWeight: '600',
-  },
+  badgeText: { fontSize: FONT_SIZES.xs, fontWeight: '600' },
   dueBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -234,25 +200,11 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: BORDER_RADIUS.xs + 2,
   },
-  dueBadgeText: {
-    fontSize: FONT_SIZES.xs,
-    fontWeight: '700',
-  },
-  priceContainer: {
-    alignItems: 'flex-end',
-  },
-  amount: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '800',
-  },
-  cycleText: {
-    fontSize: FONT_SIZES.xs,
-    fontWeight: '500',
-  },
-  originalAmount: {
-    fontSize: FONT_SIZES.xs,
-    marginTop: 2,
-  },
+  dueBadgeText: { fontSize: FONT_SIZES.xs, fontWeight: '700' },
+  priceContainer: { alignItems: 'flex-end' },
+  amount: { fontSize: FONT_SIZES.md, fontWeight: '800' },
+  cycleText: { fontSize: FONT_SIZES.xs, fontWeight: '500' },
+  originalAmount: { fontSize: FONT_SIZES.xs, marginTop: 2 },
   cardFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -260,30 +212,15 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.sm,
     borderTopWidth: 1,
   },
-  paymentDayText: {
-    fontSize: FONT_SIZES.xs,
-    fontWeight: '500',
-    flex: 1,
-  },
-  footerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  statusBadge: {
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 2,
-    borderRadius: BORDER_RADIUS.xs + 2,
-  },
-  statusBadgeText: {
-    fontSize: FONT_SIZES.xs,
-    fontWeight: '700',
-  },
+  paymentDayText: { fontSize: FONT_SIZES.xs, fontWeight: '500', flex: 1 },
+  footerRight: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  statusBadgeText: { fontSize: FONT_SIZES.xs, fontWeight: '700' },
   deleteButton: {
+    minWidth: 44,
+    minHeight: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: SPACING.xs,
   },
-  deleteButtonText: {
-    fontSize: FONT_SIZES.xs,
-    fontWeight: '600',
-  },
+  deleteButtonText: { fontSize: FONT_SIZES.xs, fontWeight: '600' },
 });

@@ -8,7 +8,7 @@ import {
   BORDER_RADIUS,
   CURRENCY_OPTIONS,
 } from '../constants/theme';
-import { formatCurrency } from '../services/currencyService';
+import { formatMoney } from '../utils/subscriptionHelpers';
 
 export interface HomeSummaryHeaderProps {
   selectedCurrency: Currency;
@@ -49,6 +49,7 @@ export const HomeSummaryHeader: React.FC<HomeSummaryHeaderProps> = ({
                 key={curr}
                 onPress={() => onSelectCurrency(curr)}
                 activeOpacity={0.75}
+                hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
                 style={[
                   styles.currencyPill,
                   {
@@ -82,7 +83,7 @@ export const HomeSummaryHeader: React.FC<HomeSummaryHeaderProps> = ({
             Aylık Toplam
           </Text>
           <Text style={[styles.summaryValue, { color: theme.primary }]}>
-            {formatCurrency(monthlyTotal, selectedCurrency)}
+            {formatMoney(monthlyTotal, selectedCurrency)}
           </Text>
         </View>
         <View
@@ -95,7 +96,7 @@ export const HomeSummaryHeader: React.FC<HomeSummaryHeaderProps> = ({
             Yıllık Tahmin
           </Text>
           <Text style={[styles.summaryValue, { color: theme.success }]}>
-            {formatCurrency(yearlyEstimate, selectedCurrency)}
+            {formatMoney(yearlyEstimate, selectedCurrency)}
           </Text>
         </View>
       </View>
@@ -132,6 +133,10 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: FONT_SIZES.md, fontWeight: '700' },
   currencyGroup: { flexDirection: 'row', gap: SPACING.xs },
   currencyPill: {
+    minWidth: 44,
+    minHeight: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: SPACING.sm + 2,
     paddingVertical: SPACING.xs,
     borderRadius: BORDER_RADIUS.full,

@@ -14,36 +14,9 @@ import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants/theme';
 import { RootStackScreenProps } from '../navigation/types';
 import { DetailHeroCard } from '../components/DetailHeroCard';
 import { DetailProjectionCard } from '../components/DetailProjectionCard';
+import { DetailRowsCard } from '../components/DetailRowsCard';
 import { usePaymentSchedule, getDaysUntilDate } from '../utils/paymentDates';
 import { formatShortDate } from '../utils/subscriptionHelpers';
-
-interface DetailRowProps {
-  label: string;
-  value: string;
-  borderColor: string;
-  labelColor: string;
-  valueColor: string;
-  isLast?: boolean;
-}
-
-const DetailRow: React.FC<DetailRowProps> = ({
-  label,
-  value,
-  borderColor,
-  labelColor,
-  valueColor,
-  isLast,
-}) => (
-  <View
-    style={[
-      styles.detailRow,
-      !isLast && { borderBottomWidth: 1, borderBottomColor: borderColor },
-    ]}
-  >
-    <Text style={[styles.rowLabel, { color: labelColor }]}>{label}</Text>
-    <Text style={[styles.rowValue, { color: valueColor }]}>{value}</Text>
-  </View>
-);
 
 export const SubscriptionDetailScreen: React.FC<
   RootStackScreenProps<'SubscriptionDetail'>
@@ -61,6 +34,14 @@ export const SubscriptionDetailScreen: React.FC<
 
   const subscription = subscriptions.find((item) => item.id === subscriptionId);
 
+  const handleSafeBack = (): void => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('MainTabs', { screen: 'Subscriptions' });
+    }
+  };
+
   const handleDelete = (): void => {
     Alert.alert(
       'Aboneliği Sil',
@@ -72,7 +53,7 @@ export const SubscriptionDetailScreen: React.FC<
           style: 'destructive',
           onPress: () => {
             deleteSubscription(subscriptionId);
-            navigation.goBack();
+            handleSafeBack();
           },
         },
       ]
@@ -99,10 +80,28 @@ export const SubscriptionDetailScreen: React.FC<
   if (!subscription) {
     return (
       <View style={[styles.screen, styles.center, { backgroundColor: theme.background }]}>
-        <Ionicons name="alert-circle-outline" size={48} color={theme.textSecondary} />
-        <Text style={[styles.notFoundText, { color: theme.text }]}>
-          Abonelik bulunamadı.
+        <Ionicons name="alert-circle-outline" size={56} color={theme.textSecondary} />
+        <Text style={[styles.notFoundTitle, { color: theme.text }]}>
+          Abonelik Bulunamadı
         </Text>
+        <Text style={[styles.notFoundDesc, { color: theme.textSecondary }]}>
+          Bu abonelik silinmiş veya artık mevcut olmayabilir.
+        </Text>
+        <TouchableOpacity
+          style={[styles.notFoundButton, { backgroundColor: theme.primary }]}
+          onPress={handleSafeBack}
+          activeOpacity={0.85}
+        >
+          <Ionicons
+            name="arrow-back-outline"
+            size={18}
+            color={theme.buttonText}
+            style={styles.buttonIcon}
+          />
+          <Text style={[styles.buttonText, { color: theme.buttonText }]}>
+            Aboneliklere Dön
+          </Text>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -132,52 +131,7 @@ export const SubscriptionDetailScreen: React.FC<
         convertAmount={convertAmount}
       />
 
-      <View
-        style={[
-          styles.detailCard,
-          { backgroundColor: theme.surface, borderColor: theme.border },
-        ]}
-      >
-        <DetailRow
-          label="Para Birimi"
-          value={subscription.currency}
-          borderColor={theme.border}
-          labelColor={theme.textSecondary}
-          valueColor={theme.text}
-        />
-        <DetailRow
-          label="Fatura Dönemi"
-          value={subscription.billingCycle === 'monthly' ? 'Aylık' : 'Yıllık'}
-          borderColor={theme.border}
-          labelColor={theme.textSecondary}
-          valueColor={theme.text}
-        />
-        <DetailRow
-          label="Ödeme Günü"
-          value={`Her ayın ${subscription.paymentDay}. günü`}
-          borderColor={theme.border}
-          labelColor={theme.textSecondary}
-          valueColor={theme.text}
-        />
-        <DetailRow
-          label="Sonraki Ödeme"
-          value={formatShortDate(nextDate)}
-          borderColor={theme.border}
-          labelColor={theme.textSecondary}
-          valueColor={theme.primary}
-          isLast={!subscription.notes}
-        />
-        {subscription.notes ? (
-          <DetailRow
-            label="Notlar"
-            value={subscription.notes}
-            borderColor={theme.border}
-            labelColor={theme.textSecondary}
-            valueColor={theme.text}
-            isLast
-          />
-        ) : null}
-      </View>
+      <DetailRowsCard subscription={subscription} nextDate={nextDate} />
 
       <TouchableOpacity
         style={[
@@ -231,26 +185,31 @@ export const SubscriptionDetailScreen: React.FC<
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  center: { justifyContent: 'center', alignItems: 'center', gap: SPACING.md },
-  notFoundText: { fontSize: FONT_SIZES.lg, fontWeight: '600' },
-  content: { padding: SPACING.md, paddingBottom: SPACING.xxl },
-  detailCard: {
-    borderRadius: BORDER_RADIUS.md,
-    borderWidth: 1,
+  center: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: SPACING.xl,
+    gap: SPACING.sm,
+  },
+  notFoundTitle: { fontSize: FONT_SIZES.xl, fontWeight: '700', textAlign: 'center' },
+  notFoundDesc: {
+    fontSize: FONT_SIZES.sm,
+    textAlign: 'center',
+    lineHeight: 20,
     marginBottom: SPACING.md,
-    overflow: 'hidden',
   },
-  detailRow: {
+  notFoundButton: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.md,
+    minHeight: 48,
+    paddingHorizontal: SPACING.lg,
+    borderRadius: BORDER_RADIUS.md,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  rowLabel: { fontSize: FONT_SIZES.sm, fontWeight: '500', flex: 1 },
-  rowValue: { fontSize: FONT_SIZES.sm, fontWeight: '700', flex: 1, textAlign: 'right' },
+  content: { padding: SPACING.md, paddingBottom: SPACING.xxl },
   renewButton: {
     flexDirection: 'row',
+    minHeight: 48,
     borderWidth: 1.5,
     borderRadius: BORDER_RADIUS.md,
     paddingVertical: SPACING.md,
@@ -260,6 +219,7 @@ const styles = StyleSheet.create({
   },
   editButton: {
     flexDirection: 'row',
+    minHeight: 48,
     borderRadius: BORDER_RADIUS.md,
     paddingVertical: SPACING.md,
     alignItems: 'center',
@@ -268,6 +228,7 @@ const styles = StyleSheet.create({
   },
   deleteButton: {
     flexDirection: 'row',
+    minHeight: 48,
     borderWidth: 1.5,
     borderRadius: BORDER_RADIUS.md,
     paddingVertical: SPACING.md,

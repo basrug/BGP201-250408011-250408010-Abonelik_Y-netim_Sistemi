@@ -4,8 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Currency, Subscription } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants/theme';
-import { formatCurrency } from '../services/currencyService';
 import {
+  formatMoney,
   formatShortDate,
   getCategoryMeta,
   getDueBadgeMeta,
@@ -52,7 +52,11 @@ export const UpcomingPaymentRow: React.FC<UpcomingPaymentRowProps> = ({
           <Ionicons name={catMeta.icon} size={16} color={catMeta.color} />
         </View>
         <View style={styles.textCol}>
-          <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
+          <Text
+            style={[styles.name, { color: theme.text }]}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
             {subscription.name}
           </Text>
           <View style={styles.metaRow}>
@@ -68,10 +72,11 @@ export const UpcomingPaymentRow: React.FC<UpcomingPaymentRowProps> = ({
 
       <View style={styles.rightCol}>
         <Text style={[styles.amount, { color: theme.primary }]}>
-          {formatCurrency(convertedAmount, selectedCurrency)}
+          {formatMoney(convertedAmount, selectedCurrency)}
         </Text>
         <TouchableOpacity
           activeOpacity={0.75}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           onPress={() => onMarkPaid(subscription)}
           style={[
             styles.payButton,

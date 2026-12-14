@@ -15,6 +15,7 @@ import { Subscription, SubscriptionCategory } from '../types';
 import { HomeSummaryHeader } from '../components/HomeSummaryHeader';
 import { AnalyticsCard } from '../components/AnalyticsCard';
 import { UpcomingPaymentRow } from '../components/UpcomingPaymentRow';
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import {
   CategoryBreakdownCard,
   CategoryBreakdownItem,
@@ -31,6 +32,7 @@ export const HomeScreen: React.FC<MainTabScreenProps<'Home'>> = ({
   const { theme } = useTheme();
   const {
     subscriptions,
+    isLoading,
     selectedCurrency,
     setSelectedCurrency,
     exchangeRates,
@@ -120,6 +122,15 @@ export const HomeScreen: React.FC<MainTabScreenProps<'Home'>> = ({
     },
     [markAsPaid]
   );
+
+  if (isLoading && subscriptions.length === 0) {
+    return (
+      <LoadingSkeleton
+        variant="home"
+        message="Özet ve analizler yükleniyor..."
+      />
+    );
+  }
 
   return (
     <ScrollView

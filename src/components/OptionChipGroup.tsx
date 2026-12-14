@@ -34,6 +34,7 @@ export function OptionChipGroup<T extends string>({
               key={opt.value}
               onPress={() => onSelect(opt.value)}
               activeOpacity={0.75}
+              hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
               style={[
                 styles.chip,
                 {

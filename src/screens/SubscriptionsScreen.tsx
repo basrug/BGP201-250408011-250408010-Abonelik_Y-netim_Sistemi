@@ -5,6 +5,7 @@ import {
   View,
   FlatList,
   RefreshControl,
+  Keyboard,
 } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
 import { useSubscriptions } from '../context/SubscriptionContext';
@@ -13,6 +14,7 @@ import { MainTabScreenProps } from '../navigation/types';
 import { Subscription, SubscriptionCategory } from '../types';
 import { SubscriptionCard } from '../components/SubscriptionCard';
 import { EmptyState } from '../components/EmptyState';
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import {
   SubscriptionFilterBar,
   StatusFilter,
@@ -26,6 +28,7 @@ export const SubscriptionsScreen: React.FC<MainTabScreenProps<'Subscriptions'>> 
   const { theme } = useTheme();
   const {
     subscriptions,
+    isLoading,
     deleteSubscription,
     selectedCurrency,
     convertAmount,
@@ -110,9 +113,24 @@ export const SubscriptionsScreen: React.FC<MainTabScreenProps<'Subscriptions'>> 
     getNextDate,
   ]);
 
-  const handleCardPress = (sub: Subscription): void => {
-    navigation.navigate('SubscriptionDetail', { subscriptionId: sub.id });
-  };
+  const handleCardPress = useCallback(
+    (sub: Subscription): void => {
+      Keyboard.dismiss();
+      navigation.navigate('SubscriptionDetail', { subscriptionId: sub.id });
+    },
+    [navigation]
+  );
+
+  const keyExtractor = useCallback((item: Subscription): string => item.id, []);
+
+  if (isLoading && subscriptions.length === 0) {
+    return (
+      <LoadingSkeleton
+        variant="list"
+        message="Abonelik listesi yükleniyor..."
+      />
+    );
+  }
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
@@ -131,7 +149,12 @@ export const SubscriptionsScreen: React.FC<MainTabScreenProps<'Subscriptions'>> 
 
       <FlatList
         data={filteredAndSorted}
-        keyExtractor={(item) => item.id}
+        keyExtractor={keyExtractor}
+        removeClippedSubviews
+        keyboardShouldPersistTaps="handled"
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={5}
         renderItem={({ item }) => (
           <SubscriptionCard
             subscription={item}

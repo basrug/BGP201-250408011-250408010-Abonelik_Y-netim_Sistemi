@@ -82,18 +82,24 @@ export const SubscriptionFilterBar: React.FC<SubscriptionFilterBarProps> = ({
           returnKeyType="search"
         />
         {searchQuery.length > 0 && (
-          <Ionicons
-            name="close-circle"
-            size={18}
-            color={theme.textSecondary}
+          <TouchableOpacity
             onPress={() => onChangeSearch('')}
-          />
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            style={styles.clearIconBtn}
+          >
+            <Ionicons
+              name="close-circle"
+              size={18}
+              color={theme.textSecondary}
+            />
+          </TouchableOpacity>
         )}
       </View>
 
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         style={styles.chipsScroll}
         contentContainerStyle={styles.chipsContent}
       >
@@ -125,6 +131,7 @@ export const SubscriptionFilterBar: React.FC<SubscriptionFilterBarProps> = ({
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         style={styles.sortScroll}
         contentContainerStyle={styles.chipsContent}
       >
@@ -149,6 +156,7 @@ export const SubscriptionFilterBar: React.FC<SubscriptionFilterBarProps> = ({
           <TouchableOpacity
             onPress={onClearAll}
             activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             style={[styles.clearButton, { borderColor: theme.error }]}
           >
             <Ionicons name="close-outline" size={14} color={theme.error} />
@@ -176,6 +184,12 @@ const styles = StyleSheet.create({
   },
   searchIcon: { marginRight: SPACING.sm },
   searchInput: { flex: 1, fontSize: FONT_SIZES.sm, height: '100%' },
+  clearIconBtn: {
+    minWidth: 28,
+    minHeight: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   chipsScroll: { flexGrow: 0 },
   sortScroll: { flexGrow: 0, marginBottom: SPACING.xs },
   chipsContent: { paddingHorizontal: SPACING.md, paddingVertical: SPACING.xs + 2 },
