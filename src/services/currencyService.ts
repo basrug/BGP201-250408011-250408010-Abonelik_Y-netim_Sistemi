@@ -3,6 +3,7 @@ import { Currency, ExchangeRates } from '../types';
 
 const RATES_STORAGE_KEY = '@abonelik_currency_rates';
 const RATES_API_URL = 'https://open.er-api.com/v6/latest/TRY';
+const API_TIMEOUT_MS = 8000;
 export const RATE_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 saat geçerlilik süresi
 
 export const FALLBACK_RATES: ExchangeRates = {
@@ -76,10 +77,14 @@ export const fetchExchangeRates = async (forceRefresh = false): Promise<Exchange
     }
   }
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+
   try {
     const response = await fetch(RATES_API_URL, {
       method: 'GET',
       headers: { Accept: 'application/json' },
+      signal: controller.signal,
     });
 
     if (!response.ok) {
@@ -106,6 +111,8 @@ export const fetchExchangeRates = async (forceRefresh = false): Promise<Exchange
     return await getCachedOrFallbackRates();
   } catch {
     return await getCachedOrFallbackRates();
+  } finally {
+    clearTimeout(timeoutId);
   }
 };
 
