@@ -24,6 +24,7 @@ export const ServiceTemplateChips: React.FC<ServiceTemplateChipsProps> = ({
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scrollContent}
       >
         {SERVICE_TEMPLATES.map((template) => {
@@ -33,6 +34,7 @@ export const ServiceTemplateChips: React.FC<ServiceTemplateChipsProps> = ({
             <TouchableOpacity
               key={template.name}
               activeOpacity={0.75}
+              hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
               onPress={() => onSelectTemplate(template)}
               style={[
                 styles.chip,

@@ -3,8 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Currency, SubscriptionCategory } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants/theme';
-import { formatCurrency } from '../services/currencyService';
-import { getCategoryMeta } from '../utils/subscriptionHelpers';
+import { formatMoney, getCategoryMeta } from '../utils/subscriptionHelpers';
 
 export interface CategoryBreakdownItem {
   category: SubscriptionCategory;
@@ -45,7 +44,7 @@ export const CategoryBreakdownCard: React.FC<CategoryBreakdownCardProps> = ({
                 %{percent.toFixed(0)}
               </Text>
               <Text style={[styles.amount, { color: theme.primary }]}>
-                {formatCurrency(amount, selectedCurrency)}
+                {formatMoney(amount, selectedCurrency)}
               </Text>
             </View>
             <View style={[styles.barTrack, { backgroundColor: `${catMeta.color}20` }]}>

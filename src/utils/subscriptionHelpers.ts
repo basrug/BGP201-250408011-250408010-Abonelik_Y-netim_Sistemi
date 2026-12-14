@@ -1,6 +1,6 @@
 import React from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Subscription, SubscriptionCategory } from '../types';
+import { Currency, Subscription, SubscriptionCategory } from '../types';
 import { Theme } from '../context/ThemeContext';
 
 export type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
@@ -32,6 +32,30 @@ export const SERVICE_TEMPLATES: ServiceTemplate[] = [
   { name: 'Ev İnterneti', category: 'Fatura', icon: 'wifi-outline' },
   { name: 'Udemy', category: 'Eğitim', icon: 'school-outline' },
 ];
+
+export function formatMoney(amount: number, currency: Currency): string {
+  const safeValue = Number.isFinite(amount) ? amount : 0;
+  const isNegative = safeValue < 0;
+  const fixed = Math.abs(safeValue).toFixed(2);
+  const [integerPart, decimalPart] = fixed.split('.');
+
+  const useTurkishSeparators = currency === 'TRY';
+  const thousandSep = useTurkishSeparators ? '.' : ',';
+  const decimalSep = useTurkishSeparators ? ',' : '.';
+  const groupedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, thousandSep);
+  const formattedNumber = `${isNegative ? '-' : ''}${groupedInteger}${decimalSep}${decimalPart}`;
+
+  switch (currency) {
+    case 'TRY':
+      return `₺${formattedNumber}`;
+    case 'USD':
+      return `$${formattedNumber}`;
+    case 'EUR':
+      return `€${formattedNumber}`;
+    default:
+      return `${formattedNumber} ${currency}`;
+  }
+}
 
 export function getCategoryMeta(
   category: SubscriptionCategory,

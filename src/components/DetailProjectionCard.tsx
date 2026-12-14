@@ -4,9 +4,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { Currency, Subscription } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants/theme';
-import { formatCurrency } from '../services/currencyService';
 import {
   estimatePaidCycles,
+  formatMoney,
   getAnnualEquivalent,
 } from '../utils/subscriptionHelpers';
 
@@ -62,12 +62,12 @@ export const DetailProjectionCard: React.FC<DetailProjectionCardProps> = ({
             Bugüne Kadar Tahmini
           </Text>
           <Text style={[styles.boxValue, { color: theme.primary }]}>
-            {formatCurrency(totalSpentConverted, selectedCurrency)}
+            {formatMoney(totalSpentConverted, selectedCurrency)}
           </Text>
           <Text style={[styles.boxSub, { color: theme.textSecondary }]}>
             ~{estimatedCycles} ödeme dönemi
             {showOriginalHint
-              ? ` (${formatCurrency(totalSpentOriginal, subscription.currency)})`
+              ? ` (${formatMoney(totalSpentOriginal, subscription.currency)})`
               : ''}
           </Text>
         </View>
@@ -77,12 +77,12 @@ export const DetailProjectionCard: React.FC<DetailProjectionCardProps> = ({
             Yıllık Projeksiyon
           </Text>
           <Text style={[styles.boxValue, { color: theme.success }]}>
-            {formatCurrency(annualConverted, selectedCurrency)}
+            {formatMoney(annualConverted, selectedCurrency)}
           </Text>
           <Text style={[styles.boxSub, { color: theme.textSecondary }]}>
             12 aylık tahmini yük
             {showOriginalHint
-              ? ` (${formatCurrency(annualOriginal, subscription.currency)})`
+              ? ` (${formatMoney(annualOriginal, subscription.currency)})`
               : ''}
           </Text>
         </View>

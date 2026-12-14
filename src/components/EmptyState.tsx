@@ -77,6 +77,8 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.lg,
   },
   button: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: SPACING.xl,
     paddingVertical: SPACING.md,
     borderRadius: BORDER_RADIUS.md,

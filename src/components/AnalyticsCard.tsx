@@ -4,8 +4,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { Currency, ExchangeRates, Subscription } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants/theme';
-import { formatCurrency } from '../services/currencyService';
-import { getCategoryMeta, getMonthlyEquivalent } from '../utils/subscriptionHelpers';
+import {
+  formatMoney,
+  getCategoryMeta,
+  getMonthlyEquivalent,
+} from '../utils/subscriptionHelpers';
 
 export interface AnalyticsCardProps {
   topSubscription: Subscription | null;
@@ -82,7 +85,11 @@ export const AnalyticsCard: React.FC<AnalyticsCardProps> = ({
                 <Ionicons name={topMeta.icon} size={18} color={topMeta.color} />
               </View>
               <View style={styles.topTextGroup}>
-                <Text style={[styles.topName, { color: theme.text }]} numberOfLines={1}>
+                <Text
+                  style={[styles.topName, { color: theme.text }]}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
                   {topSubscription.name}
                 </Text>
                 <Text style={[styles.topSub, { color: theme.textSecondary }]}>
@@ -94,14 +101,14 @@ export const AnalyticsCard: React.FC<AnalyticsCardProps> = ({
 
             <View style={styles.topAmountGroup}>
               <Text style={[styles.topAmount, { color: theme.primary }]}>
-                {formatCurrency(topMonthlyConverted, selectedCurrency)}
+                {formatMoney(topMonthlyConverted, selectedCurrency)}
               </Text>
               <Text style={[styles.topCycleHint, { color: theme.textSecondary }]}>
                 aylık eşdeğer
               </Text>
               {topSubscription.currency !== selectedCurrency && (
                 <Text style={[styles.topCycleHint, { color: theme.textSecondary }]}>
-                  ({formatCurrency(getMonthlyEquivalent(topSubscription), topSubscription.currency)})
+                  ({formatMoney(getMonthlyEquivalent(topSubscription), topSubscription.currency)})
                 </Text>
               )}
             </View>
@@ -146,7 +153,7 @@ export const AnalyticsCard: React.FC<AnalyticsCardProps> = ({
         <View style={styles.trendFooter}>
           <Text style={[styles.trendStatus, { color: trendColor }]}>{trendLabel}</Text>
           <Text style={[styles.budgetTarget, { color: theme.textSecondary }]}>
-            Hedef: {formatCurrency(budgetLimit, selectedCurrency)}
+            Hedef: {formatMoney(budgetLimit, selectedCurrency)}
           </Text>
         </View>
 
@@ -154,7 +161,7 @@ export const AnalyticsCard: React.FC<AnalyticsCardProps> = ({
           <Text style={[styles.projectionText, { color: theme.textSecondary }]}>
             {activeCount} aktif abonelik • Yıllık projeksiyon:{' '}
             <Text style={{ color: theme.text, fontWeight: '700' }}>
-              {formatCurrency(yearlyEstimate, selectedCurrency)}
+              {formatMoney(yearlyEstimate, selectedCurrency)}
             </Text>
           </Text>
           <Text style={[styles.ratesText, { color: theme.textSecondary }]}>
