@@ -53,7 +53,7 @@ export const fetchSubscriptions = async (userId?: string): Promise<Subscription[
   const key = getStorageKey(userId);
   try {
     const raw = await AsyncStorage.getItem(key);
-    if (!raw) {
+    if (raw === null) {
       // İlk açılışta örnek verileri kullanıcıya tanımla ve kalıcı olarak kaydet
       const initialData = INITIAL_MOCK_SUBSCRIPTIONS.map((s) => ({
         ...s,
@@ -63,10 +63,26 @@ export const fetchSubscriptions = async (userId?: string): Promise<Subscription[
       return initialData;
     }
     const parsed: Subscription[] = JSON.parse(raw);
-    return parsed;
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return INITIAL_MOCK_SUBSCRIPTIONS;
+    throw new Error('Abonelik verileri yerel depolamadan okunamadı.');
   }
+};
+
+export const resetUserSubscriptions = async (
+  userId?: string,
+  loadSampleData = false
+): Promise<Subscription[]> => {
+  const key = getStorageKey(userId);
+  const nextData: Subscription[] = loadSampleData
+    ? INITIAL_MOCK_SUBSCRIPTIONS.map((item) => ({
+        ...item,
+        userId: userId || 'guest',
+      }))
+    : [];
+
+  await AsyncStorage.setItem(key, JSON.stringify(nextData));
+  return nextData;
 };
 
 export const createSubscription = async (

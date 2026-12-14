@@ -7,6 +7,7 @@ import {
   sendPasswordResetEmail,
   logoutUser,
 } from '../services/firebase';
+import { cancelAllSubscriptionReminders } from '../services/notificationService';
 
 interface AuthContextType {
   user: AuthUser | null;
@@ -55,6 +56,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const logout = async (): Promise<void> => {
+    try {
+      await cancelAllSubscriptionReminders();
+    } catch {
+      // Bildirim temizleme hatası çıkış işlemini engellemez
+    }
     await logoutUser();
     setUser(null);
   };

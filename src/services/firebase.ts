@@ -21,6 +21,7 @@ export const FIREBASE_CONFIG: FirebaseConfig = {
 
 const AUTH_STORAGE_KEY = '@abonelik_auth_user';
 const USERS_STORAGE_KEY = '@abonelik_registered_users';
+const AUTH_TIMEOUT_MS = 10000;
 
 interface StoredUserAccount {
   uid: string;
@@ -41,38 +42,24 @@ interface FirebaseAuthApiResponse {
 type AuthListener = (user: AuthUser | null) => void;
 const authListeners: AuthListener[] = [];
 
+const FIREBASE_ERROR_MAP: ReadonlyArray<{ keys: string[]; message: string }> = [
+  { keys: ['EMAIL_EXISTS'], message: 'Bu e-posta adresi zaten başka bir hesap tarafından kullanılıyor.' },
+  { keys: ['INVALID_LOGIN_CREDENTIALS', 'INVALID_PASSWORD', 'WRONG_PASSWORD'], message: 'Girdiğiniz e-posta veya şifre hatalı. Lütfen kontrol edin.' },
+  { keys: ['EMAIL_NOT_FOUND', 'USER_NOT_FOUND'], message: 'Bu e-posta adresine kayıtlı bir kullanıcı bulunamadı.' },
+  { keys: ['WEAK_PASSWORD'], message: 'Şifreniz çok zayıf. Lütfen en az 6 karakterli bir şifre belirleyin.' },
+  { keys: ['INVALID_EMAIL'], message: 'Geçerli bir e-posta formatı giriniz (örn: ad@mail.com).' },
+  { keys: ['USER_DISABLED'], message: 'Bu kullanıcı hesabı devre dışı bırakılmış.' },
+  { keys: ['TOO_MANY_ATTEMPTS_TRY_LATER'], message: 'Çok fazla başarısız deneme yapıldı. Lütfen daha sonra tekrar deneyin.' },
+  { keys: ['TIMEOUT', 'ABORT'], message: 'İstek zaman aşımına uğradı. Lütfen internet bağlantınızı kontrol edin.' },
+  { keys: ['NETWORK', 'FAILED TO FETCH'], message: 'Ağ bağlantısı kurulamadı. Lütfen internet bağlantınızı kontrol edin.' },
+];
+
 export const mapFirebaseErrorToTurkish = (errorCodeOrMessage: string): string => {
   const cleanCode = errorCodeOrMessage.toUpperCase();
-
-  if (cleanCode.includes('EMAIL_EXISTS')) {
-    return 'Bu e-posta adresi zaten başka bir hesap tarafından kullanılıyor.';
-  }
-  if (
-    cleanCode.includes('INVALID_LOGIN_CREDENTIALS') ||
-    cleanCode.includes('INVALID_PASSWORD') ||
-    cleanCode.includes('WRONG_PASSWORD')
-  ) {
-    return 'Girdiğiniz e-posta veya şifre hatalı. Lütfen kontrol edin.';
-  }
-  if (cleanCode.includes('EMAIL_NOT_FOUND') || cleanCode.includes('USER_NOT_FOUND')) {
-    return 'Bu e-posta adresine kayıtlı bir kullanıcı bulunamadı.';
-  }
-  if (cleanCode.includes('WEAK_PASSWORD')) {
-    return 'Şifreniz çok zayıf. Lütfen en az 6 karakterli bir şifre belirleyin.';
-  }
-  if (cleanCode.includes('INVALID_EMAIL')) {
-    return 'Geçerli bir e-posta formatı giriniz (örn: ad@mail.com).';
-  }
-  if (cleanCode.includes('USER_DISABLED')) {
-    return 'Bu kullanıcı hesabı devre dışı bırakılmış.';
-  }
-  if (cleanCode.includes('TOO_MANY_ATTEMPTS_TRY_LATER')) {
-    return 'Çok fazla başarısız deneme yapıldı. Lütfen daha sonra tekrar deneyin.';
-  }
-  if (cleanCode.includes('NETWORK') || cleanCode.includes('FAILED TO FETCH')) {
-    return 'Ağ bağlantısı kurulamadı. Lütfen internet bağlantınızı kontrol edin.';
-  }
-  return 'İşlem sırasında bir hata oluştu. Lütfen tekrar deneyin.';
+  const matched = FIREBASE_ERROR_MAP.find((entry) =>
+    entry.keys.some((key) => cleanCode.includes(key))
+  );
+  return matched ? matched.message : 'İşlem sırasında bir hata oluştu. Lütfen tekrar deneyin.';
 };
 
 const notifyAuthListeners = (user: AuthUser | null): void => {
@@ -121,16 +108,29 @@ const postFirebaseEndpoint = async (
   payload: Record<string, string | boolean>
 ): Promise<FirebaseAuthApiResponse> => {
   const url = `https://identitytoolkit.googleapis.com/v1/${endpoint}?key=${FIREBASE_CONFIG.apiKey}`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  const data = (await res.json()) as FirebaseAuthApiResponse;
-  if (!res.ok) {
-    throw new Error(mapFirebaseErrorToTurkish(data?.error?.message || 'REQUEST_FAILED'));
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), AUTH_TIMEOUT_MS);
+
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    const data = (await res.json()) as FirebaseAuthApiResponse;
+    if (!res.ok) {
+      throw new Error(mapFirebaseErrorToTurkish(data?.error?.message || 'REQUEST_FAILED'));
+    }
+    return data;
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error(mapFirebaseErrorToTurkish('TIMEOUT'));
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
   }
-  return data;
 };
 
 const persistActiveUser = async (authUser: AuthUser): Promise<AuthUser> => {
