@@ -100,6 +100,8 @@ export const DetailHeroCard: React.FC<DetailHeroCardProps> = ({
         <Switch
           value={subscription.isActive}
           onValueChange={onToggleStatus}
+          accessibilityRole="switch"
+          accessibilityLabel={`${subscription.name} abonelik durumu`}
           trackColor={{ false: theme.border, true: `${theme.success}80` }}
           thumbColor={
             subscription.isActive ? theme.success : theme.textSecondary

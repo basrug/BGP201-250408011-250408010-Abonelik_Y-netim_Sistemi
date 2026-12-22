@@ -174,7 +174,8 @@ export const AddSubscriptionScreen: React.FC<MainTabScreenProps<'AddSubscription
   return (
     <KeyboardAvoidingView
       style={[styles.screen, { backgroundColor: theme.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
     >
       <ScrollView
         contentContainerStyle={styles.content}
@@ -245,6 +246,9 @@ export const AddSubscriptionScreen: React.FC<MainTabScreenProps<'AddSubscription
           onPress={handleSubmit}
           disabled={isSubmitting}
           activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel={isEditMode ? 'Değişiklikleri kaydet' : 'Abonelik ekle'}
+          accessibilityState={{ disabled: isSubmitting, busy: isSubmitting }}
         >
           {isSubmitting ? (
             <ActivityIndicator size="small" color={theme.buttonText} />

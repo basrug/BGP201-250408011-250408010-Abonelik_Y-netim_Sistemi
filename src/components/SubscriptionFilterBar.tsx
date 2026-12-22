@@ -75,6 +75,7 @@ export const SubscriptionFilterBar: React.FC<SubscriptionFilterBarProps> = ({
           style={[styles.searchInput, { color: theme.text }]}
           placeholder="Abonelik ara..."
           placeholderTextColor={theme.textSecondary}
+          accessibilityLabel="Abonelik adı ile ara"
           value={searchQuery}
           onChangeText={onChangeSearch}
           autoCapitalize="none"
@@ -85,6 +86,8 @@ export const SubscriptionFilterBar: React.FC<SubscriptionFilterBarProps> = ({
           <TouchableOpacity
             onPress={() => onChangeSearch('')}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            accessibilityRole="button"
+            accessibilityLabel="Arama metnini temizle"
             style={styles.clearIconBtn}
           >
             <Ionicons
@@ -157,6 +160,8 @@ export const SubscriptionFilterBar: React.FC<SubscriptionFilterBarProps> = ({
             onPress={onClearAll}
             activeOpacity={0.7}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Aktif filtreleri temizle"
             style={[styles.clearButton, { borderColor: theme.error }]}
           >
             <Ionicons name="close-outline" size={14} color={theme.error} />

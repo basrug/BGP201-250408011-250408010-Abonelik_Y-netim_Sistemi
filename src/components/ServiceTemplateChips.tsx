@@ -35,6 +35,9 @@ export const ServiceTemplateChips: React.FC<ServiceTemplateChipsProps> = ({
               key={template.name}
               activeOpacity={0.75}
               hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+              accessibilityRole="button"
+              accessibilityLabel={`${template.name} hızlı şablonunu seç`}
+              accessibilityState={{ selected: isSelected }}
               onPress={() => onSelectTemplate(template)}
               style={[
                 styles.chip,

@@ -37,6 +37,8 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         <TouchableOpacity
           onPress={onAction}
           activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel={actionLabel}
           style={[styles.button, { backgroundColor: theme.colors.primary }]}
         >
           <Text style={[styles.buttonText, { color: theme.colors.buttonText }]}>

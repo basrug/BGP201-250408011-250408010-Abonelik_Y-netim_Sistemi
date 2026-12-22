@@ -17,6 +17,9 @@ export const FilterChip: React.FC<FilterChipProps> = ({ label, isActive, onPress
       onPress={onPress}
       activeOpacity={0.7}
       hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+      accessibilityRole="button"
+      accessibilityLabel={`${label} filtresi`}
+      accessibilityState={{ selected: isActive }}
       style={[
         styles.chip,
         {

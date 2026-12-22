@@ -91,6 +91,8 @@ export const SubscriptionDetailScreen: React.FC<
           style={[styles.notFoundButton, { backgroundColor: theme.primary }]}
           onPress={handleSafeBack}
           activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel="Abonelik listesine geri dön"
         >
           <Ionicons
             name="arrow-back-outline"
@@ -140,6 +142,8 @@ export const SubscriptionDetailScreen: React.FC<
         ]}
         onPress={handleRenewNextPayment}
         activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel="Sonraki ödeme tarihini yenile"
       >
         <Ionicons
           name="refresh-circle-outline"
@@ -156,6 +160,8 @@ export const SubscriptionDetailScreen: React.FC<
         style={[styles.editButton, { backgroundColor: theme.primary }]}
         onPress={handleEdit}
         activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel={`${subscription.name} aboneliğini düzenle`}
       >
         <Ionicons
           name="pencil-outline"
@@ -170,6 +176,8 @@ export const SubscriptionDetailScreen: React.FC<
         style={[styles.deleteButton, { borderColor: theme.error }]}
         onPress={handleDelete}
         activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel={`${subscription.name} aboneliğini sil`}
       >
         <Ionicons
           name="trash-outline"
