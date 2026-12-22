@@ -1,15 +1,22 @@
 {
   "expo": {
-    "name": "BGP201-250408011-250408010-Abonelik_Y-netim_Sistemi",
-    "slug": "BGP201-250408011-250408010-Abonelik_Y-netim_Sistemi",
+    "name": "Abonelik Yönetim Sistemi",
+    "slug": "bgp201-abonelik-yonetim-sistemi",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F8F9FA"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.bgp201.abonelikyonetim"
     },
     "android": {
+      "package": "com.bgp201.abonelikyonetim",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -20,6 +27,9 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-notifications"
+    ]
   }
 }

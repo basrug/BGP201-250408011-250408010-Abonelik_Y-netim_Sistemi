@@ -127,6 +127,9 @@ const postFirebaseEndpoint = async (
     if (err instanceof Error && err.name === 'AbortError') {
       throw new Error(mapFirebaseErrorToTurkish('TIMEOUT'));
     }
+    if (err instanceof TypeError) {
+      throw new Error(mapFirebaseErrorToTurkish('NETWORK'));
+    }
     throw err;
   } finally {
     clearTimeout(timeoutId);
