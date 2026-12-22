@@ -110,5 +110,19 @@ npx expo start
 
 ## Ekip Görev Dağılımı
 
-- **Öğrenci 1 (No1):** `App.tsx`, `src/types/index.ts`, `src/constants/theme.ts`, `src/context/` (`ThemeContext.tsx`, `AuthContext.tsx`, `SubscriptionContext.tsx`), `src/navigation/`, `src/components/ErrorBoundary.tsx`, `src/services/` (`firebase.ts`, `subscriptionService.ts`, `currencyService.ts`, `notificationService.ts`, `exportService.ts`), `LoginScreen.tsx`, `RegisterScreen.tsx`, `ProfileScreen.tsx`, `README.md`.
+- **Öğrenci 1 (No1):** `App.tsx`, `src/types/index.ts`, `src/constants/theme.ts`, `src/context/` (`ThemeContext.tsx`, `AuthContext.tsx`, `SubscriptionContext.tsx`), `src/navigation/`, `src/components/ErrorBoundary.tsx`, `src/services/` (`firebase.ts`, `subscriptionService.ts`, `currencyService.ts`, `notificationService.ts`, `exportService.ts`), `LoginScreen.tsx`, `RegisterScreen.tsx`, `ProfileScreen.tsx`, `README.md`, `app.json`, `eas.json`.
 - **Öğrenci 2 (No2 - Kaan):** `src/utils/validation.ts`, `src/components/` (`CustomInput.tsx`, `EmptyState.tsx`, `FilterChip.tsx`, `SubscriptionCard.tsx`), `HomeScreen.tsx`, `SubscriptionsScreen.tsx`, `AddSubscriptionScreen.tsx`, `SubscriptionDetailScreen.tsx`.
+
+---
+
+## Test Senaryoları / Özellik Kontrol Listesi
+
+Sunum ve son kontroller sırasında doğrulanması gereken temel senaryolar:
+
+- [ ] **Giriş & Kayıt:** Yeni kullanıcı kaydı oluşturma, hatalı şifre/e-posta durumunda Türkçe uyarı görme, demo modunda giriş yapma ve "Şifremi Unuttum?" akışını test etme.
+- [ ] **Oturum Kalıcılığı & Çıkış:** Uygulama kapatılıp açıldığında oturumun hatırlanması; çıkış yapıldığında `LoginScreen` ekranına dönülmesi ve zamanlanmış bildirimlerin temizlenmesi.
+- [ ] **Abonelik Ekleme / Düzenleme / Silme:** Yeni abonelik ekleme, detay ekranından düzenleme, aktif/pasif durumunu değiştirme ve silme işlemlerinin kalıcı olarak kaydedilmesi.
+- [ ] **Filtreleme & Arama:** Abonelikler ekranında arama çubuğu ve kategori filtre çipleri ile listenin anlık filtrelenmesi.
+- [ ] **Para Birimi Dönüşümü & Kur Güncelleme:** Profil ekranından rapor para birimini (`TRY`, `USD`, `EUR`) değiştirip toplam tutarın güncellenmesi ve manuel "Kurları Güncelle" butonunun çevrimiçi/çevrimdışı durumda hatasız çalışması.
+- [ ] **Karanlık / Aydınlık Tema:** Profil ekranındaki tema anahtarı ile tüm ekranlarda ve navigasyon çubuğunda renklerin anlık değişmesi.
+- [ ] **Yerel Bildirim & Veri Dışa Aktarma:** Ödeme hatırlatıcılarının (`1 / 3 / 7 gün` önce) açılıp kapatılması, verilerin `Özet / CSV / JSON` olarak paylaşılması ve "Tüm Verileri Sıfırla" akışının doğrulanması.
