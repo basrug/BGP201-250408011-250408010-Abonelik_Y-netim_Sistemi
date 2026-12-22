@@ -55,6 +55,8 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
   return (
     <TouchableOpacity
       activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={`${subscription.name}, ${formatMoney(convertedAmount, selectedCurrency)}, ${subscription.isActive ? 'Aktif' : 'Pasif'}`}
       onPress={() => onPress?.(subscription)}
       style={[
         styles.card,
@@ -144,6 +146,8 @@ export const SubscriptionCard: React.FC<SubscriptionCardProps> = ({
           {onDelete && (
             <TouchableOpacity
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              accessibilityRole="button"
+              accessibilityLabel={`${subscription.name} aboneliğini sil`}
               onPress={() => onDelete(subscription.id)}
               style={styles.deleteButton}
             >

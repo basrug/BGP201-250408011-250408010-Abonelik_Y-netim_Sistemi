@@ -10,7 +10,7 @@ import {
   TextStyle,
 } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
-import { SPACING, FONT_SIZES } from '../constants/theme';
+import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants/theme';
 
 export type CustomInputRef = React.ElementRef<typeof TextInput>;
 
@@ -53,16 +53,18 @@ export const CustomInput = forwardRef<CustomInputRef, CustomInputProps>(
 
         <TextInput
           ref={ref}
+          accessibilityLabel={textInputProps.accessibilityLabel ?? label}
+          accessibilityHint={error}
           style={[
             styles.input,
             {
-              backgroundColor: theme.colors.surface,
+              backgroundColor: theme.surface,
               borderColor,
-              color: theme.colors.text,
+              color: theme.text,
             },
             inputStyle,
           ]}
-          placeholderTextColor={theme.colors.textSecondary}
+          placeholderTextColor={theme.textSecondary}
           onFocus={(e) => {
             setIsFocused(true);
             onFocus?.(e);
@@ -99,7 +101,7 @@ const styles = StyleSheet.create({
   input: {
     height: 48,
     borderWidth: 1.5,
-    borderRadius: 10,
+    borderRadius: BORDER_RADIUS.sm + 2,
     paddingHorizontal: SPACING.md,
     fontSize: FONT_SIZES.md,
   },

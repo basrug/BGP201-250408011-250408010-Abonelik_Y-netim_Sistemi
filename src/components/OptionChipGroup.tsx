@@ -35,6 +35,9 @@ export function OptionChipGroup<T extends string>({
               onPress={() => onSelect(opt.value)}
               activeOpacity={0.75}
               hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+              accessibilityRole="button"
+              accessibilityLabel={`${label}: ${opt.label}`}
+              accessibilityState={{ selected: isSelected }}
               style={[
                 styles.chip,
                 {

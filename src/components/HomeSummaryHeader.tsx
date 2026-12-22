@@ -50,6 +50,9 @@ export const HomeSummaryHeader: React.FC<HomeSummaryHeaderProps> = ({
                 onPress={() => onSelectCurrency(curr)}
                 activeOpacity={0.75}
                 hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+                accessibilityRole="button"
+                accessibilityLabel={`${curr} para birimini seç`}
+                accessibilityState={{ selected: active }}
                 style={[
                   styles.currencyPill,
                   {
@@ -82,7 +85,11 @@ export const HomeSummaryHeader: React.FC<HomeSummaryHeaderProps> = ({
           <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>
             Aylık Toplam
           </Text>
-          <Text style={[styles.summaryValue, { color: theme.primary }]}>
+          <Text
+            style={[styles.summaryValue, { color: theme.primary }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
             {formatMoney(monthlyTotal, selectedCurrency)}
           </Text>
         </View>
@@ -95,7 +102,11 @@ export const HomeSummaryHeader: React.FC<HomeSummaryHeaderProps> = ({
           <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>
             Yıllık Tahmin
           </Text>
-          <Text style={[styles.summaryValue, { color: theme.success }]}>
+          <Text
+            style={[styles.summaryValue, { color: theme.success }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
             {formatMoney(yearlyEstimate, selectedCurrency)}
           </Text>
         </View>

@@ -46,6 +46,8 @@ export const UpcomingPaymentRow: React.FC<UpcomingPaymentRowProps> = ({
       <TouchableOpacity
         style={styles.infoTouchable}
         activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={`${subscription.name} abonelik detayını aç`}
         onPress={() => onPress?.(subscription)}
       >
         <View style={[styles.iconBadge, { backgroundColor: `${catMeta.color}1C` }]}>
@@ -77,6 +79,8 @@ export const UpcomingPaymentRow: React.FC<UpcomingPaymentRowProps> = ({
         <TouchableOpacity
           activeOpacity={0.75}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          accessibilityRole="button"
+          accessibilityLabel={`${subscription.name} aboneliğini ödendi olarak işaretle`}
           onPress={() => onMarkPaid(subscription)}
           style={[
             styles.payButton,
